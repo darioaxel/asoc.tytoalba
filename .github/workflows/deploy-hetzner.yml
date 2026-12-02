@@ -1,6 +1,11 @@
 # =============================================================================
 # GitHub Actions - Deploy a Hetzner
 # Asociación Tyto Alba
+#
+# 1. Construye la imagen Docker en el runner de GitHub (mucha más RAM que el
+#    servidor) y la publica en GitHub Container Registry (ghcr.io).
+# 2. Por SSH, el servidor hace pull de la imagen, backup, migraciones y
+#    reemplaza el contenedor. El servidor ya no compila nada.
 # =============================================================================
 
 name: Deploy to Hetzner
@@ -8,94 +13,95 @@ name: Deploy to Hetzner
 on:
   push:
     branches: [main, master]
+    # Cambios que no afectan a la app no disparan deploy
+    paths-ignore:
+      - '**/README.md'
+      - 'AGENTS.md'
+      - 'DEPLOY_SERVER_SETUP.md'
+      - 'LICENSE'
+      - 'dev_docus/**'
+      - '.vscode/**'
   workflow_dispatch:  # Permitir ejecución manual
 
+# No cancelar un deploy a medias (podría quedar a mitad de una migración)
 concurrency:
-  group: production
-  cancel-in-progress: true
+  group: deploy-tytoalba-hetzner
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write   # Publicar la imagen en ghcr.io
 
 jobs:
   deploy:
-    name: Deploy to Production
+    name: Build y deploy a producción
     runs-on: ubuntu-latest
-    
+
     steps:
       # -----------------------------------------------------------------------
-      # Checkout del código
+      # BUILD DE LA IMAGEN
       # -----------------------------------------------------------------------
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Nombre de la imagen (GHCR exige minúsculas)
+        id: img
+        run: echo "repo=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login en GHCR
+        uses: docker/login-action@v3
         with:
-          fetch-depth: 0
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build y push de la imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: production
+          push: true
+          build-args: |
+            BUILD_MEMORY_MB=4096
+          tags: |
+            ${{ steps.img.outputs.repo }}:${{ github.sha }}
+            ${{ steps.img.outputs.repo }}:latest
+          # Caché de capas entre ejecuciones (acelera mucho los builds)
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       # -----------------------------------------------------------------------
-      # Verificar cambios relevantes
+      # DEPLOY EN EL SERVIDOR
       # -----------------------------------------------------------------------
-      - name: Check for relevant changes
-        id: check_changes
-        run: |
-          # Si es workflow_dispatch, siempre deployar
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "has_changes=true" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-          
-          # Verificar si hay cambios en archivos relevantes
-          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD || echo "")
-          echo "Archivos cambiados:"
-          echo "$CHANGED_FILES"
-          
-          # Archivos que requieren rebuild
-          REBUILD_PATTERNS="package\.json|pnpm-lock\.yaml|Dockerfile|docker-compose\.yml|prisma/|server/|app/|nuxt\.config\.ts|tsconfig\.json|components\.json|tailwind\.css|content\.config\.ts|lib/|plugins/|public/"
-          
-          if echo "$CHANGED_FILES" | grep -qE "$REBUILD_PATTERNS"; then
-            echo "has_changes=true" >> $GITHUB_OUTPUT
-            echo "Se detectaron cambios relevantes para deploy"
-          else
-            echo "has_changes=false" >> $GITHUB_OUTPUT
-            echo "No hay cambios relevantes para deploy"
-          fi
-
-      # -----------------------------------------------------------------------
-      # Deploy via SSH
-      # -----------------------------------------------------------------------
-      - name: Deploy to Hetzner
-        if: steps.check_changes.outputs.has_changes == 'true'
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Deploy en Hetzner
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE: ${{ steps.img.outputs.repo }}:${{ github.sha }}
+          DEPLOY_SHA: ${{ github.sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Caduca al terminar el job
         with:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USER }}
           key: ${{ secrets.HETZNER_SSH_KEY }}
           port: ${{ secrets.HETZNER_PORT || '22' }}
-          script_stop: true
+          envs: IMAGE,DEPLOY_SHA,GHCR_USER,GHCR_TOKEN
           command_timeout: 15m
           script: |
+            set -e
             cd /apps/tytoalba
-            
-            # Verificar que existe el script de deploy
-            if [ ! -f "./deploy-github.sh" ]; then
-              echo "❌ Error: No se encontró deploy-github.sh"
-              exit 1
-            fi
-            
-            # Ejecutar script de deploy
+            git fetch origin
+            # Usar el script de deploy del commit que se despliega
+            git checkout "$DEPLOY_SHA" -- deploy-github.sh
             chmod +x ./deploy-github.sh
             ./deploy-github.sh
 
-      # -----------------------------------------------------------------------
-      # Notificación de éxito (opcional)
-      # -----------------------------------------------------------------------
-      - name: Notify success
-        if: success() && steps.check_changes.outputs.has_changes == 'true'
+      - name: Resumen
+        if: success()
         run: |
-          echo "✅ Deploy completado exitosamente"
-          echo "🌐 URL: https://www.tytoalba.org"
-          echo "🔀 Commit: ${{ github.sha }}"
-
-      # -----------------------------------------------------------------------
-      # Notificación de cancelación
-      # -----------------------------------------------------------------------
-      - name: Skip notification
-        if: steps.check_changes.outputs.has_changes == 'false'
-        run: |
-          echo "⏭️ No se requiere deploy - sin cambios relevantes"
+          echo "✅ Deploy completado"
+          echo "🐋 Imagen: ${{ steps.img.outputs.repo }}:${{ github.sha }}"
+          echo "🌐 https://www.tytoalba.org"

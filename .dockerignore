@@ -1,0 +1,22 @@
+# Git / CI
+.git
+.github
+
+# Dependencias y builds locales (se generan dentro de la imagen)
+node_modules
+.nuxt
+.output
+node-compile-cache
+.data
+
+# Datos que NO deben acabar en la imagen
+.env
+.env.*
+!.env.example
+uploads
+backups
+*.log
+
+# Documentación y editor
+dev_docus
+.vscode

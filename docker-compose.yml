@@ -9,6 +9,12 @@ services:
   # App Nuxt.js
   # ---------------------------------------------------------------------------
   app:
+    # Imagen construida en GitHub Actions (GHCR). deploy-github.sh hace pull de
+    # ghcr.io/...:<sha> y la re-etiqueta como tytoalba-app:actual.
+    # Rollback: docker tag ghcr.io/<repo>:<sha-anterior> tytoalba-app:actual && docker compose up -d
+    image: tytoalba-app:actual
+    # Fallback: build local en el servidor (consume mucha memoria)
+    #   docker compose build && docker compose up -d
     build:
       context: .
       dockerfile: Dockerfile
