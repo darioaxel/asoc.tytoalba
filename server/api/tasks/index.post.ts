@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
     let fileDocuments: any[] = []
     if (validated.documentIds && validated.documentIds.length > 0) {
       const files = await prisma.file.findMany({
-        where: { id: { in: validated.documentIds } }
+        where: { id: { in: validated.documentIds }, ...filtroArchivosPropios(session.user) }
       })
       if (files.length !== validated.documentIds.length) {
         throw createError({ 

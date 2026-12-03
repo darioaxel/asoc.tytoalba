@@ -105,12 +105,5 @@ export default defineNuxtConfig({
     externals: {
       external: ['@prisma/client', '.prisma/client']
     },
-    publicAssets: [
-      {
-        dir: process.cwd() + '/uploads',
-        baseURL: '/uploads',
-        maxAge: 60 * 60 * 24 * 365 // 1 año de caché
-      }
-    ]
   }, 
 })

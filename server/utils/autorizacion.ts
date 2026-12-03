@@ -33,3 +33,8 @@ export async function requerirRol(event: H3Event, roles: Rol[]) {
 export function requerirAdmin(event: H3Event) {
   return requerirRol(event, ROLES_ADMIN)
 }
+
+/** Filtro Prisma para File: un socio solo puede reutilizar archivos que ha subido él. */
+export function filtroArchivosPropios(usuario: { id: string, role?: string | null }) {
+  return esAdmin(usuario.role) ? {} : { ownerId: usuario.id }
+}

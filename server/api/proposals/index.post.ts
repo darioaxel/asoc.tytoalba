@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     let fileDocuments: any[] = []
     if (validated.documentIds && validated.documentIds.length > 0) {
       const files = await prisma.file.findMany({
-        where: { id: { in: validated.documentIds } }
+        where: { id: { in: validated.documentIds }, ...filtroArchivosPropios(session.user) }
       })
       if (files.length !== validated.documentIds.length) {
         throw createError({ 
@@ -48,7 +48,7 @@ export default defineEventHandler(async (event) => {
     let fileImages: any[] = []
     if (validated.imageIds && validated.imageIds.length > 0) {
       const files = await prisma.file.findMany({
-        where: { id: { in: validated.imageIds } }
+        where: { id: { in: validated.imageIds }, ...filtroArchivosPropios(session.user) }
       })
       if (files.length !== validated.imageIds.length) {
         throw createError({ 

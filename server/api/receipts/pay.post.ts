@@ -48,8 +48,8 @@ export default defineEventHandler(async (event) => {
   }
 
   // Verificar que el archivo existe
-  const file = await prisma.file.findUnique({
-    where: { id: fileId },
+  const file = await prisma.file.findFirst({
+    where: { id: fileId, ownerId: session.user.id },
   })
 
   if (!file) {

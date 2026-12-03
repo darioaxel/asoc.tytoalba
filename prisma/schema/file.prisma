@@ -8,6 +8,10 @@ model File {
   checksum  String
   createdAt DateTime @default(now())
 
+  // Usuario que subió el archivo (null en archivos anteriores a 2026-12)
+  ownerId String?
+  owner   User?   @relation("FileOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
   // Relaciones inversas
   receiptFiles    ReceiptFile[] // Un archivo puede estar en múltiples recibos (ej: mismo justificante para varios pagos)
   supplierPayment SupplierPayment?
@@ -16,5 +20,6 @@ model File {
   postCoverImage  Post?       @relation("PostCoverImage") // Una imagen puede ser cover de un post
   postImages      PostImage[] // Una imagen puede estar en múltiples posts
 
+  @@index([ownerId])
   @@map("files")
 }
