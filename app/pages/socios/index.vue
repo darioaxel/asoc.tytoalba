@@ -2,7 +2,7 @@
 <template>
   <div class="min-h-screen">
     <!-- Header con imagen de fondo -->
-    <PageHeader class="relative bg-cover bg-center bg-no-repeat" style="background-image: url('/images/old-page/socios.jpg');">
+    <PageHeader class="relative bg-cover bg-center bg-no-repeat" :style="{ backgroundImage: `url('${fondo}')` }">
       <!-- Overlay oscuro para mejorar legibilidad -->
       <div class="absolute inset-0 bg-black/40"></div>
       <PageHeaderHeading class="relative z-10 text-white drop-shadow-lg">
@@ -185,6 +185,10 @@
 import Autoplay from 'embla-carousel-autoplay'
 import { Icon } from '#components'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
+
+// Fondo optimizado por @nuxt/image (WebP redimensionado en lugar del original)
+const fondo = useImage()('/images/old-page/socios.jpg', { width: 1920, quality: 70, format: 'webp' })
+
 
 definePageMeta({
   middleware: ['auth'],

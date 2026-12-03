@@ -156,6 +156,19 @@ jobs:
           comprobar /api/receipts/my 401
           comprobar /api/tasks 401
           comprobar /uploads/receipts/x.pdf 401
+          # SEO
+          comprobar /robots.txt 200 'Disallow: /socios'
+          comprobar /sitemap.xml 200 '/nosotros'
+          comprobar / 200 '<html lang="es"'
+          comprobar /nosotros 200 'name="description"'
+          comprobar / 200 'application/ld+json'
+          # Imágenes: ipx (sharp) funciona en la imagen y no da acceso a las subidas privadas
+          TIPO=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' 'http://localhost:3000/_ipx/w_200&f_webp/images/logo-f1.png')
+          echo "ipx → $TIPO"; [ "$TIPO" = "200 image/webp" ] || { docker logs app | tail -50; exit 1; }
+          for r in '/_ipx/_/uploads/receipts/x.pdf' '/_ipx/_/../uploads/receipts/x.pdf' '/_ipx/_/%2e%2e/.output/server/index.mjs'; do
+            C=$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "http://localhost:3000$r")
+            echo "$r → $C"; [ "$C" != "200" ] || { echo "::error::ipx sirve $r"; exit 1; }
+          done
           # El HTML público debe venir renderizado (no un <div id="__nuxt"></div> vacío)
           curl -s http://localhost:3000/ | grep -q '<div id="__nuxt"></div>' && { echo "::error::/ no tiene SSR"; exit 1; } || true
 

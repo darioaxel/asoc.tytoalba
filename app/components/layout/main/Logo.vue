@@ -9,8 +9,10 @@ const logoSrc = computed(() => {
 </script>
 
 <template>
-  <img 
-    :src="logoSrc" 
+  <NuxtImg
+    :src="logoSrc"
+    height="80"
+    format="webp" 
     alt="Logo Tyto Alba" 
     class="h-10 w-auto transition-opacity duration-200" 
   />

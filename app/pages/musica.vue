@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen">
     <!-- Header -->
-    <PageHeader class="relative bg-cover bg-center bg-no-repeat" style="background-image: url('/images/old-page/musica-fondo.jpeg');">
+    <PageHeader class="relative bg-cover bg-center bg-no-repeat" :style="{ backgroundImage: `url('${fondo}')` }">
       <!-- Overlay oscuro para mejorar legibilidad -->
       <div class="absolute inset-0 bg-black/50"></div>
       <PageHeaderHeading class="relative z-10 max-w-4xl text-white drop-shadow-lg">
@@ -117,16 +117,15 @@
               class="block aspect-video w-full relative overflow-hidden"
               title="Ver Ciudadano Peligro en Facebook"
             >
-              <img 
+              <NuxtImg 
                 src="/images/old-page/ciudadano-2.jpg" 
                 alt="Ciudadano Peligro"
-                class="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-              />
+                class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" width="800" format="webp" loading="lazy" />
             </a>
             <CardHeader>
               <CardTitle class="flex items-center gap-2">
                 <a href="https://www.facebook.com/ciudadanopeligro/" target="_blank" rel="noopener noreferrer" class="hover:opacity-80 transition-opacity">
-                  <img src="/images/old-page/ciudadano-logo.jpg" alt="Ciudadano Peligro" class="h-8 w-auto rounded" />
+                  <NuxtImg src="/images/old-page/ciudadano-logo.jpg" alt="Ciudadano Peligro" class="h-8 w-auto rounded" width="96" format="webp" loading="lazy" />
                 </a>
                 <a href="https://www.facebook.com/ciudadanopeligro/" target="_blank" rel="noopener noreferrer" class="hover:underline">
                   Ciudadano Peligro
@@ -159,11 +158,10 @@
               class="block aspect-video w-full relative overflow-hidden"
               title="Ver Glory Hole en Instagram"
             >
-              <img 
+              <NuxtImg 
                 src="/images/old-page/glory-hole-band.jpg" 
                 alt="Glory Hole"
-                class="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-              />
+                class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" width="800" format="webp" loading="lazy" />
             </a>
             <CardHeader>
               <CardTitle>
@@ -223,4 +221,13 @@ import {
   Facebook,
   Info 
 } from 'lucide-vue-next'
+
+// Fondo optimizado por @nuxt/image (WebP redimensionado en lugar del original)
+const fondo = useImage()('/images/old-page/musica-fondo.jpeg', { width: 1920, quality: 70, format: 'webp' })
+
+useSeoMeta({
+  title: 'Música y salas de ensayo',
+  description: 'Salas de ensayo y grupos de música de la Asociación Tyto Alba.',
+})
+
 </script>

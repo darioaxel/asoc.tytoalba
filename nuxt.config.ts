@@ -23,9 +23,43 @@ export default defineNuxtConfig({
 
   app: {
     head: {
+      htmlAttrs: { lang: 'es' },
       title: 'Asociación Tyto Alba',
       titleTemplate: '%s - Tyto Alba',
     }
+  },
+
+  site: {
+    url: 'https://www.tytoalba.org',
+    name: 'Asociación Tyto Alba',
+    description: 'Asociación cultural y deportiva: rocódromo, salas de ensayo, música y actividades para socios.',
+    defaultLocale: 'es',
+  },
+
+  robots: {
+    // El área de socios y las páginas de error no se indexan
+    disallow: ['/socios', '/forbidden'],
+    allow: ['/socios/landing', '/socios/solicitud'],
+  },
+
+  sitemap: {
+    exclude: ['/socios/**', '/forbidden', '/login', '/register', '/admin', '/protected'],
+    include: ['/socios/landing', '/socios/solicitud'],
+    sources: ['/api/__sitemap__/posts'],
+  },
+
+  schemaOrg: {
+    identity: {
+      type: 'Organization',
+      name: 'Asociación Tyto Alba',
+      url: 'https://www.tytoalba.org',
+      logo: '/images/logo-f1.png',
+    },
+  },
+
+  image: {
+    quality: 75,
+    format: ['webp'],
   },
   modules: [
     'nuxt-auth-utils',
@@ -39,9 +73,17 @@ export default defineNuxtConfig({
     "@nuxt/eslint",
     "@vueuse/nuxt",
     "shadcn-nuxt",
-    // "@nuxt/image", // Temporalmente deshabilitado - causa problemas con imágenes locales
+    // Imágenes optimizadas (ipx) solo desde public/. Las subidas (/uploads/*) NO pasan
+    // por ipx: comparten carpeta con los justificantes y se sirven con control de acceso.
+    "@nuxt/image",
     "@nuxt/fonts",
-    // "@nuxtjs/seo", // Temporalmente deshabilitado - causa error useHead
+    // SEO: módulos sueltos en vez de @nuxtjs/seo (evita og-image/link-checker y
+    // las versiones que exigen Nuxt >= 4.6)
+    "nuxt-site-config",
+    "@nuxtjs/robots",
+    "@nuxtjs/sitemap",
+    "nuxt-schema-org",
+    "nuxt-seo-utils",
     "@nuxt/icon",
     "nuxt-svgo",
     '@nuxt/content',

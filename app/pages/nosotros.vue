@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen">
     <!-- Header -->
-    <PageHeader class="relative bg-cover bg-center bg-no-repeat" style="background-image: url('/images/old-page/socios.jpg');">
+    <PageHeader class="relative bg-cover bg-center bg-no-repeat" :style="{ backgroundImage: `url('${fondo}')` }">
       <!-- Overlay oscuro para mejorar legibilidad -->
       <div class="absolute inset-0 bg-black/40"></div>
       <PageHeaderHeading class="relative z-10 max-w-4xl text-white drop-shadow-lg">
@@ -298,4 +298,13 @@ import {
   Scale, 
   FileText 
 } from 'lucide-vue-next'
+
+// Fondo optimizado por @nuxt/image (WebP redimensionado en lugar del original)
+const fondo = useImage()('/images/old-page/socios.jpg', { width: 1920, quality: 70, format: 'webp' })
+
+useSeoMeta({
+  title: 'Nosotros',
+  description: 'Quiénes somos: historia, junta directiva y valores de la Asociación Tyto Alba.',
+})
+
 </script>

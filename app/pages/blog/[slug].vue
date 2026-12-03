@@ -126,7 +126,7 @@ interface PostDetalle {
   author: { id: string, firstName: string, lastName: string, picture?: string }
 }
 
-const { data: post, pending, error } = await useLazyFetch<PostDetalle>(`/api/posts/${slug}`)
+const { data: post, pending, error } = await useFetch<PostDetalle>(`/api/posts/${slug}`)
 
 // Sesión del usuario
 const { session } = useAppUserSession()
@@ -152,15 +152,25 @@ const canEdit = computed(() => {
 const renderedContent = computed(() => post.value?.contentHtml ?? '')
 
 // SEO
-useHead({
+useSeoMeta({
   title: () => post.value?.title || 'Blog',
-  meta: [
-    { name: 'description', content: () => post.value?.excerpt || 'Blog oficial' },
-    { property: 'og:title', content: () => post.value?.title },
-    { property: 'og:description', content: () => post.value?.excerpt },
-    { property: 'og:image', content: () => post.value?.cover },
-  ],
+  description: () => post.value?.excerpt || 'Blog de la Asociación Tyto Alba',
+  ogType: 'article',
+  ogImage: () => post.value?.cover,
+  articlePublishedTime: () => post.value?.publishedAt,
 })
+
+useSchemaOrg([
+  defineArticle({
+    headline: () => post.value?.title,
+    description: () => post.value?.excerpt,
+    image: () => post.value?.cover,
+    datePublished: () => post.value?.publishedAt,
+    author: () => post.value?.author
+      ? { name: `${post.value.author.firstName} ${post.value.author.lastName}` }
+      : undefined,
+  }),
+])
 
 
 
