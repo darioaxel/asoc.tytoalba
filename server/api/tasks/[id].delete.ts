@@ -28,6 +28,8 @@ export default defineEventHandler(async (event) => {
       select: {
         id: true,
         creatorId: true,
+        receiptId: true,
+        _count: { select: { validationReceipts: true } },
         documents: {
           select: { id: true, url: true }
         }
@@ -45,6 +47,11 @@ export default defineEventHandler(async (event) => {
     const isCreator = task.creatorId === session.user.id
     const isAdmin = session.user.role === 'ADMIN' || session.user.role === 'ROOT'
     
+    // Las tareas de validación de pagos no las puede borrar el socio que pagó
+    if ((task.receiptId || task._count.validationReceipts > 0) && !isAdmin) {
+      throw createError({ statusCode: 403, message: 'Las tareas de validación de pagos solo las gestiona la junta' })
+    }
+
     if (!isCreator && !isAdmin) {
       throw createError({ 
         statusCode: 403, 

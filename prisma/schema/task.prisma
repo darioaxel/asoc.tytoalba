@@ -11,6 +11,9 @@ model Task {
   receiptId String?  @unique
   receipt   Receipt? @relation(fields: [receiptId], references: [id])
 
+  // Recibos cuyo pago valida esta tarea (envío de pago con N recibos)
+  validationReceipts Receipt[] @relation("TaskValidationReceipts")
+
   // Relaciones usuario
   creatorId String
   creator   User   @relation("TaskCreator", fields: [creatorId], references: [id])

@@ -163,8 +163,8 @@ export const siteConfig = {
           url: "#",
           icon: "lucide:settings-2",
           items: [
-            { title: "Validación Pagos", url: "#" },
-            { title: "Creación de Recibos", url: "#" },           
+            { title: "Validación Pagos", url: "/socios/tesoreria" },
+            { title: "Creación de Recibos", url: "/socios/tesoreria?tab=generar" },           
           ],
         },
         {

@@ -1,131 +1,73 @@
-// ~/server/api/admin/receipts/pending.get.ts
-// Lista todos los recibos pendientes de validación (UNDER_REVIEW)
-
-import { ReceiptStatus } from '../../../../prisma/generated/client'
+// server/api/admin/receipts/pending.get.ts
+// Cola de validación de la junta: recibos en trámite (justificante enviado).
 
 export default defineEventHandler(async (event) => {
-  // Verificar autenticación y rol de admin
-  const session = await getUserSession(event)
-  if (!session.user?.id) {
-    throw createError({ statusCode: 401, message: 'No autenticado' })
-  }
+  await requerirAdmin(event)
 
-  // Solo ADMIN o ROOT pueden validar pagos
-  if (!['ADMIN', 'ROOT'].includes(session.user.role || '')) {
-    throw createError({ 
-      statusCode: 403, 
-      message: 'No tienes permisos para acceder a esta función' 
-    })
-  }
+  const query = getQuery(event)
+  const pagina = Math.max(1, Number.parseInt(String(query.page ?? 1)) || 1)
+  const limite = Math.min(100, Math.max(1, Number.parseInt(String(query.limit ?? 50)) || 50))
+  const busqueda = String(query.search ?? '').trim()
 
-  const { page = '1', limit = '20', search = '' } = getQuery(event)
-  const pageNum = Math.max(1, parseInt(page as string))
-  const limitNum = Math.min(50, Math.max(1, parseInt(limit as string)))
-  const skip = (pageNum - 1) * limitNum
-
-  try {
-    // Construir where clause
-    const where: any = {
-      status: ReceiptStatus.UNDER_REVIEW,
-      deletedAt: null,
-    }
-
-    // Búsqueda por nombre, email o número de recibo
-    if (search) {
-      where.OR = [
-        { number: { contains: search as string, mode: 'insensitive' } },
-        { 
+  const where = {
+    status: ESTADO_EN_TRAMITE,
+    deletedAt: null,
+    ...(busqueda && {
+      OR: [
+        { number: { contains: busqueda, mode: 'insensitive' as const } },
+        {
           user: {
             OR: [
-              { firstName: { contains: search as string, mode: 'insensitive' } },
-              { lastName: { contains: search as string, mode: 'insensitive' } },
-              { email: { contains: search as string, mode: 'insensitive' } },
-            ]
-          }
-        }
-      ]
-    }
-
-    // Obtener recibos con paginación
-    const [receipts, total] = await Promise.all([
-      prisma.receipt.findMany({
-        where,
-        orderBy: { issueDate: 'asc' },
-        skip,
-        take: limitNum,
-        include: {
-          user: {
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              phone: true,
-            }
+              { firstName: { contains: busqueda, mode: 'insensitive' as const } },
+              { lastName: { contains: busqueda, mode: 'insensitive' as const } },
+              { email: { contains: busqueda, mode: 'insensitive' as const } },
+            ],
           },
-          payments: {
-            include: {
-              receiptFile: {
-                include: {
-                  file: {
-                    select: {
-                      id: true,
-                      name: true,
-                      path: true,
-                      mime: true,
-                      size: true,
-                    }
-                  }
-                }
-              }
-            }
-          },
-          receiptFiles: {
-            include: {
-              file: {
-                select: {
-                  id: true,
-                  name: true,
-                  path: true,
-                  mime: true,
-                }
-              }
-            }
-          }
-        }
-      }),
-      prisma.receipt.count({ where })
-    ])
+        },
+      ],
+    }),
+  }
 
-    // Calcular estadísticas
-    const stats = await prisma.receipt.aggregate({
-      where: {
-        status: ReceiptStatus.UNDER_REVIEW,
-        deletedAt: null,
+  const [recibos, total, totales] = await Promise.all([
+    prisma.receipt.findMany({
+      where,
+      orderBy: { dueDate: 'asc' },
+      skip: (pagina - 1) * limite,
+      take: limite,
+      include: {
+        user: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
+        payments: {
+          orderBy: { paymentDate: 'desc' },
+          take: 1,
+          include: {
+            receiptFile: { include: { file: { select: { id: true, name: true, path: true, mime: true, size: true } } } },
+          },
+        },
       },
+    }),
+    prisma.receipt.count({ where }),
+    prisma.receipt.aggregate({
+      where: { status: ESTADO_EN_TRAMITE, deletedAt: null },
       _count: { id: true },
       _sum: { totalAmount: true },
-    })
+    }),
+  ])
 
-    return {
-      receipts,
-      pagination: {
-        page: pageNum,
-        limit: limitNum,
-        total,
-        pages: Math.ceil(total / limitNum),
-      },
-      stats: {
-        count: stats._count.id,
-        totalAmount: stats._sum.totalAmount ?? 0,
-      }
-    }
+  const receipts = recibos.map(r => ({
+    id: r.id,
+    number: r.number,
+    concept: r.concept,
+    fiscalYear: r.fiscalYear,
+    dueDate: r.dueDate,
+    totalAmount: importePendiente(r),
+    user: r.user,
+    paymentDate: r.payments[0]?.paymentDate ?? null,
+    justificante: r.payments[0]?.receiptFile?.file ?? null,
+  }))
 
-  } catch (error) {
-    console.error('❌ Error al obtener recibos pendientes:', error)
-    throw createError({ 
-      statusCode: 500, 
-      message: 'Error al cargar los recibos pendientes' 
-    })
+  return {
+    receipts,
+    pagination: { page: pagina, limit: limite, total, pages: Math.ceil(total / limite) },
+    stats: { count: totales._count.id, totalAmount: Number(totales._sum.totalAmount ?? 0) },
   }
 })

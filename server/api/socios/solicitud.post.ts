@@ -67,7 +67,7 @@ Solicitud recibida el ${new Date().toLocaleDateString('es-ES')} a las ${new Date
         status: TaskStatus.CREADA,
         // Como es una solicitud pública, no hay un creador (usuario autenticado)
         // Usamos el primer admin como creador si existe, o null
-        creatorId: adminIds[0] || undefined,
+        creatorId: adminIds[0]!,
         assignees: adminIds.length > 0 ? {
           create: adminIds.map(userId => ({
             userId,

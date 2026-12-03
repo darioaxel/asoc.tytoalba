@@ -1,103 +1,17 @@
+// server/api/admin/morosos/pdf.get.ts
+// PDF con los socios que tienen recibos vencidos sin pagar.
+
 import PDFDocument from 'pdfkit'
-import { ReceiptStatus, Role } from '../../../../prisma/generated/client'
 
 export default defineEventHandler(async (event) => {
-  const session = await getUserSession(event)
-  
-  // Verificar autenticación y rol de admin
-  if (!session.user?.id) {
-    throw createError({ statusCode: 401, message: 'No autenticado' })
-  }
-  
-  if (session.user.role !== Role.ADMIN && session.user.role !== Role.ROOT) {
-    throw createError({ statusCode: 403, message: 'Acceso denegado' })
-  }
+  await requerirAdmin(event)
 
   try {
-    // Obtener fecha actual
-    const now = new Date()
+    const { morosos: morososList, summary, fechaCorte: now } = await obtenerMorosos()
     const currentYear = now.getFullYear()
     const currentMonth = now.getMonth()
-    
-    // Fecha de inicio del mes actual
-    const startOfMonth = new Date(currentYear, currentMonth, 1)
-    // Fecha de fin del mes actual
-    const endOfMonth = new Date(currentYear, currentMonth + 1, 0, 23, 59, 59)
-
-    // Buscar todos los recibos pendientes o devueltos del mes en curso
-    const pendingReceipts = await prisma.receipt.findMany({
-      where: {
-        status: {
-          in: [ReceiptStatus.PENDING, ReceiptStatus.RETURNED]
-        },
-        dueDate: {
-          gte: startOfMonth,
-          lte: endOfMonth
-        },
-        deletedAt: null
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            phone: true,
-            memberType: true
-          }
-        }
-      },
-      orderBy: {
-        dueDate: 'asc'
-      }
-    })
-
-    // Agrupar por usuario y calcular totales
-    const morososMap = new Map()
-    
-    for (const receipt of pendingReceipts) {
-      const userId = receipt.userId
-      const user = receipt.user
-      
-      if (!morososMap.has(userId)) {
-        morososMap.set(userId, {
-          userId,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          email: user.email,
-          phone: user.phone,
-          memberType: user.memberType,
-          receipts: [],
-          totalDebt: 0,
-          receiptCount: 0
-        })
-      }
-      
-      const moroso = morososMap.get(userId)
-      
-      // Calcular deuda de este recibo (total - pagado)
-      const receiptDebt = Number(receipt.totalAmount) - Number(receipt.paidAmount)
-      
-      moroso.receipts.push({
-        number: receipt.number,
-        concept: receipt.concept,
-        dueDate: receipt.dueDate,
-        debt: receiptDebt,
-        status: receipt.status
-      })
-      
-      moroso.totalDebt += receiptDebt
-      moroso.receiptCount += 1
-    }
-
-    // Convertir a array y ordenar por deuda (mayor primero)
-    const morososList = Array.from(morososMap.values())
-      .sort((a, b) => b.totalDebt - a.totalDebt)
-
-    // Calcular totales generales
-    const totalGeneral = morososList.reduce((sum, m) => sum + m.totalDebt, 0)
-    const totalSocios = morososList.length
+    const totalGeneral = summary.totalDebt
+    const totalSocios = summary.totalSocios
 
     // Crear PDF
     const doc = new PDFDocument({ margin: 50 })
@@ -175,14 +89,13 @@ export default defineEventHandler(async (event) => {
     )
 
     // Finalizar documento
-    doc.end()
-
-    // Esperar a que se complete el PDF
-    const pdfBuffer = await new Promise<Buffer>((resolve) => {
-      doc.on('end', () => {
-        resolve(Buffer.concat(chunks))
-      })
+    // Registrar el fin ANTES de cerrar el documento
+    const terminado = new Promise<Buffer>((resolve, reject) => {
+      doc.on('end', () => resolve(Buffer.concat(chunks)))
+      doc.on('error', reject)
     })
+    doc.end()
+    const pdfBuffer = await terminado
 
     // Configurar headers para descarga
     setHeader(event, 'Content-Type', 'application/pdf')

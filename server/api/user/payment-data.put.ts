@@ -23,14 +23,14 @@ export default defineEventHandler(async (event) => {
     update: {
       paymentMethod: body.paymentMethod,
       iban: body.paymentMethod === 'CARGO_BANCARIO'
-        ? body.iban.replace(/\s/g, '').toUpperCase()
+        ? body.iban!.replace(/\s/g, '').toUpperCase()
         : null,
     },
     create: {
       userId: session.user.id,
       paymentMethod: body.paymentMethod,
       iban: body.paymentMethod === 'CARGO_BANCARIO'
-        ? body.iban.replace(/\s/g, '').toUpperCase()
+        ? body.iban!.replace(/\s/g, '').toUpperCase()
         : null,
     },
     select: { paymentMethod: true, iban: true },

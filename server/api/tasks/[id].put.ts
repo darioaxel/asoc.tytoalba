@@ -27,7 +27,8 @@ export default defineEventHandler(async (event) => {
       include: {
         assignees: {
           select: { userId: true }
-        }
+        },
+        _count: { select: { validationReceipts: true } }
       }
     })
 
@@ -40,6 +41,12 @@ export default defineEventHandler(async (event) => {
     const isCreator = existingTask.creatorId === session.user!.id
     const isAdmin = session.user!.role === 'ADMIN' || session.user!.role === 'ROOT'
     
+    // Las tareas de validación de pagos solo las gestiona la junta (desde Tesorería)
+    const esValidacionPago = !!existingTask.receiptId || existingTask._count.validationReceipts > 0
+    if (esValidacionPago && !isAdmin) {
+      throw createError({ statusCode: 403, message: 'Las tareas de validación de pagos solo las gestiona la junta' })
+    }
+
     if (!isAssigned && !isCreator && !isAdmin) {
       throw createError({ 
         statusCode: 403, 

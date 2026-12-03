@@ -71,7 +71,7 @@ Solicitud recibida el ${new Date().toLocaleDateString('es-ES')} a las ${new Date
         type: TaskType.IMPORTANTE,
         status: TaskStatus.CREADA,
         // Usamos el primer admin como creador
-        creatorId: adminIds[0] || undefined,
+        creatorId: adminIds[0]!,
         assignees: adminIds.length > 0 ? {
           create: adminIds.map(userId => ({
             userId,
