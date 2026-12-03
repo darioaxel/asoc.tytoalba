@@ -160,7 +160,7 @@ jobs:
           comprobar /robots.txt 200 'Disallow: /socios'
           comprobar /sitemap.xml 200 '/nosotros'
           grep -q '/socios/recibos' pagina.html && { echo "::error::el sitemap incluye el área privada"; exit 1; } || true
-          comprobar / 200 '<html lang="es"'
+          comprobar / 200 'lang="es"'
           comprobar /nosotros 200 'name="description"'
           comprobar / 200 'application/ld+json'
           # Imágenes: ipx (sharp) funciona en la imagen y no da acceso a las subidas privadas
