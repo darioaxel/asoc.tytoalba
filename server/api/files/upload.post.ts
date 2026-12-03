@@ -1,93 +1,78 @@
-import { writeFile, mkdir } from 'fs/promises'
-import { join } from 'path'
-import crypto from 'crypto'
+// server/api/files/upload.post.ts
+// Subida de archivos. Tipos (campo "type"):
+//   - receipt (por defecto): justificantes y documentos → carpeta privada
+//   - blog / post-content:   imágenes del blog          → carpeta pública
+
+import { writeFile, mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import crypto from 'node:crypto'
+
+const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const TIPOS_DOCUMENTO = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 
 export default defineEventHandler(async (event) => {
-  const session = await getUserSession(event)
-  if (!session.user?.id) {
-    throw createError({ statusCode: 401, message: 'No autenticado' })
-  }
+  const usuario = await requerirUsuario(event)
+  await limitarPeticiones(event, 'subida', 60, 60 * 60, usuario.id)
 
   const formData = await readMultipartFormData(event)
-  if (!formData) {
-    throw createError({ statusCode: 400, message: 'No se recibió archivo' })
+  const file = formData?.find(f => f.name === 'file')
+  if (!file?.data?.length) {
+    throw createError({ statusCode: 400, message: 'No se recibió ningún archivo' })
   }
 
-  const file = formData.find(f => f.name === 'file')
-  if (!file) {
-    throw createError({ statusCode: 400, message: 'Archivo no encontrado' })
+  const uploadType = formData!.find(f => f.name === 'type')?.data?.toString() || 'receipt'
+  const postIdTexto = formData!.find(f => f.name === 'postId')?.data?.toString()
+
+  const esImagenBlog = uploadType === 'blog' || uploadType === 'post-content'
+  const permitidos = esImagenBlog ? TIPOS_IMAGEN : TIPOS_DOCUMENTO
+  const tamanoMaximo = (esImagenBlog ? 10 : 5) * 1024 * 1024
+
+  if (file.data.length > tamanoMaximo) {
+    throw createError({ statusCode: 400, message: `Archivo demasiado grande (máx ${tamanoMaximo / 1024 / 1024}MB)` })
   }
 
-  // Detectar tipo de upload (receipts, blog, o post-content)
-  const typeField = formData.find(f => f.name === 'type')
-  const uploadType = typeField?.data?.toString() || 'receipt'
-  
-  // Post ID opcional (para relacionar imagen con post)
-  const postIdField = formData.find(f => f.name === 'postId')
-  const postId = postIdField?.data?.toString()
-  
-  // Configurar según tipo
-  const isBlogImage = uploadType === 'blog' || uploadType === 'post-content'
-  const allowedTypes = isBlogImage 
-    ? ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-    : ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-  const maxSize = isBlogImage ? 10 * 1024 * 1024 : 5 * 1024 * 1024
-  
-  // Las imágenes de blog van a uploads/images/ (en el volumen persistente)
-  const uploadDirName = isBlogImage ? 'images' : 'receipts'
-  const publicPathPrefix = isBlogImage ? '/uploads/images' : '/uploads/receipts'
-
-  // Validar tipo
-  if (!allowedTypes.includes(file.type || '')) {
-    throw createError({ 
-      statusCode: 400, 
-      message: `Tipo de archivo no permitido. Permitidos: ${allowedTypes.join(', ')}` 
+  // El tipo se decide por el contenido real, no por lo que declare el cliente
+  const mime = detectarMime(file.data)
+  if (!mime || !permitidos.includes(mime)) {
+    throw createError({
+      statusCode: 400,
+      message: `Tipo de archivo no permitido. Permitidos: ${permitidos.join(', ')}`,
     })
   }
 
-  // Validar tamaño
-  if (file.data.length > maxSize) {
-    throw createError({ 
-      statusCode: 400, 
-      message: `Archivo demasiado grande (máx ${maxSize / 1024 / 1024}MB)` 
-    })
+  // Si se asocia a un post, debe ser del usuario (o ser de la junta)
+  let postId: number | undefined
+  if (uploadType === 'post-content' && postIdTexto) {
+    postId = Number(postIdTexto)
+    const post = Number.isInteger(postId)
+      ? await prisma.post.findUnique({ where: { id: postId }, select: { authorId: true } })
+      : null
+    if (!post || (post.authorId !== usuario.id && !esAdmin(usuario.role))) {
+      throw createError({ statusCode: 403, message: 'No puedes añadir imágenes a este post' })
+    }
   }
 
-  // Generar nombre único
-  const hash = crypto.createHash('md5').update(file.data).digest('hex')
-  const ext = file.filename?.split('.').pop() || 'bin'
-  const fileName = `${Date.now()}-${hash.slice(0, 8)}.${ext}`
-  // Para blog, guardar en uploads/images/ (volumen persistente)
-  const baseDir = process.cwd()
-  const uploadDir = isBlogImage ? join(baseDir, 'uploads', 'images') : join(baseDir, 'uploads', 'receipts')
-  const filePath = join(uploadDir, fileName)
+  const carpeta: CarpetaUpload = esImagenBlog ? 'images' : 'receipts'
+  const checksum = crypto.createHash('sha256').update(file.data).digest('hex')
+  const nombreArchivo = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${EXTENSION_POR_MIME[mime]}`
+  const directorio = join(DIRECTORIO_UPLOADS, carpeta)
 
-  // Crear directorio si no existe
-  await mkdir(uploadDir, { recursive: true })
+  await mkdir(directorio, { recursive: true })
+  await writeFile(join(directorio, nombreArchivo), file.data, { flag: 'wx' })
 
-  // Guardar archivo
-  await writeFile(filePath, file.data)
+  const nombreOriginal = (file.filename || nombreArchivo).replace(/[\r\n"\\/]/g, '_').slice(0, 200)
 
-  // Crear registro en BD
   const fileRecord = await prisma.file.create({
     data: {
-      name: file.filename || fileName,
-      mime: file.type || 'application/octet-stream',
+      name: nombreOriginal,
+      mime,
       size: file.data.length,
-      path: `${publicPathPrefix}/${fileName}`,
-      checksum: hash,
+      path: `/uploads/${carpeta}/${nombreArchivo}`,
+      checksum,
+      ownerId: usuario.id,
+      ...(postId !== undefined && { postImages: { create: { postId } } }),
     },
   })
-
-  // Si se proporcionó postId, crear la relación
-  if (postId && uploadType === 'post-content') {
-    await prisma.postImage.create({
-      data: {
-        postId: Number(postId),
-        fileId: fileRecord.id,
-      }
-    })
-  }
 
   return {
     id: fileRecord.id,

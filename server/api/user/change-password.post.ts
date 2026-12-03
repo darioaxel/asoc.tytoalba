@@ -1,17 +1,9 @@
 // ~/server/api/user/change-password.post.ts
 // Cambiar contraseña del usuario autenticado
 
-import { z } from 'zod'
 import bcrypt from 'bcrypt'
 
-const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'La contraseña actual es requerida'),
-  newPassword: z.string().min(8, 'La nueva contraseña debe tener al menos 8 caracteres'),
-  confirmPassword: z.string().min(1, 'Debes confirmar la nueva contraseña'),
-}).refine((data) => data.newPassword === data.confirmPassword, {
-  message: 'Las contraseñas no coinciden',
-  path: ['confirmPassword'],
-})
+// Esquema compartido con el formulario: shared/utils/esquemas.ts
 
 export default defineEventHandler(async (event) => {
   // Verificar autenticación
@@ -21,7 +13,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Validar body
-  const body = await readValidatedBody(event, changePasswordSchema.parse)
+  const body = await readValidatedBody(event, esquemaCambioPassword.parse)
 
   try {
     // Obtener usuario con su passwordHash actual

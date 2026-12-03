@@ -28,7 +28,7 @@
                   type="checkbox"
                   :checked="isAllSelected"
                   @change="toggleAll"
-                  class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                  class="h-4 w-4 rounded border-input text-primary focus:ring-primary cursor-pointer"
                 />
               </TableHead>
               <TableHead>Nº Recibo</TableHead>
@@ -51,11 +51,19 @@
                   :checked="item.selected"
                   @click.stop
                   @change="toggle(item.receipt.id)"
-                  class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                  class="h-4 w-4 rounded border-input text-primary focus:ring-primary cursor-pointer"
                 />
               </TableCell>
               <TableCell class="font-medium">{{ item.receipt.number }}</TableCell>
-              <TableCell>{{ item.receipt.concept }}</TableCell>
+              <TableCell>
+                {{ item.receipt.concept }}
+                <div v-if="item.receipt.status === 'RETURNED'" class="mt-1 flex flex-wrap items-center gap-2">
+                  <Badge variant="destructive">Devuelto</Badge>
+                  <span v-if="item.receipt.rejectionReason" class="text-xs text-destructive">
+                    {{ item.receipt.rejectionReason }}
+                  </span>
+                </div>
+              </TableCell>
               <TableCell>{{ formatDate(item.receipt.dueDate) }}</TableCell>
               <TableCell class="text-right font-medium">
                 {{ formatCurrency(item.receipt.totalAmount) }}

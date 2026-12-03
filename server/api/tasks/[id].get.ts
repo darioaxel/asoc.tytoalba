@@ -31,6 +31,11 @@ export default defineEventHandler(async (event) => {
         documents: {
           select: { id: true, originalName: true, url: true }
         },
+        // Recibos del envío de pago que valida esta tarea
+        validationReceipts: {
+          select: { id: true, number: true, concept: true, status: true, totalAmount: true, rejectionReason: true },
+          orderBy: { dueDate: 'asc' },
+        },
         // Incluir recibo y su justificante si es una tarea de validación de pago
         receipt: {
           include: {

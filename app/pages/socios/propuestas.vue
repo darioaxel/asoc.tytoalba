@@ -94,9 +94,9 @@
             </TableCell>
             <TableCell class="text-center">
               <div class="flex items-center justify-center gap-2">
-                <span class="text-green-600 font-medium">{{ proposal.upVotes }}</span>
+                <span class="text-success font-medium">{{ proposal.upVotes }}</span>
                 <span class="text-muted-foreground">/</span>
-                <span class="text-red-600 font-medium">{{ proposal.downVotes }}</span>
+                <span class="text-destructive font-medium">{{ proposal.downVotes }}</span>
               </div>
             </TableCell>
             <TableCell>{{ formatDate(proposal.createdAt) }}</TableCell>
@@ -116,7 +116,7 @@
                   variant="ghost" 
                   size="sm"
                   disabled
-                  class="text-green-600"
+                  class="text-success"
                 >
                   <Icon name="lucide:check" class="h-4 w-4 mr-1" />
                   Votado
@@ -125,7 +125,7 @@
                   v-if="canDelete(proposal)"
                   variant="ghost" 
                   size="icon"
-                  class="text-red-500 hover:text-red-700"
+                  class="text-destructive hover:text-destructive"
                   @click="confirmDelete(proposal)"
                 >
                   <Icon name="lucide:trash-2" class="h-4 w-4" />
@@ -194,21 +194,21 @@
             <Button 
               variant="outline" 
               size="lg"
-              class="flex-1 border-green-500 hover:bg-green-50"
+              class="flex-1 border-success hover:bg-success/5"
               :disabled="voteDialog.loading"
               @click="submitVote('UP')"
             >
-              <Icon name="lucide:thumbs-up" class="h-6 w-6 mr-2 text-green-600" />
+              <Icon name="lucide:thumbs-up" class="h-6 w-6 mr-2 text-success" />
               A favor
             </Button>
             <Button 
               variant="outline" 
               size="lg"
-              class="flex-1 border-red-500 hover:bg-red-50"
+              class="flex-1 border-destructive hover:bg-destructive/5"
               :disabled="voteDialog.loading"
               @click="submitVote('DOWN')"
             >
-              <Icon name="lucide:thumbs-down" class="h-6 w-6 mr-2 text-red-600" />
+              <Icon name="lucide:thumbs-down" class="h-6 w-6 mr-2 text-destructive" />
               En contra
             </Button>
           </div>
@@ -226,7 +226,7 @@
     <Dialog v-model:open="deleteDialog.open">
       <DialogContent class="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle class="text-red-600">Eliminar propuesta</DialogTitle>
+          <DialogTitle class="text-destructive">Eliminar propuesta</DialogTitle>
           <DialogDescription>
             ¿Estás seguro de que deseas eliminar esta propuesta? Esta acción no se puede deshacer.
           </DialogDescription>
@@ -322,8 +322,8 @@ const proposalStatusLabels: Record<string, string> = {
 
 const proposalStatusColors: Record<string, string> = {
   VOTANDO: 'bg-blue-100 text-blue-800',
-  ACEPTADA: 'bg-green-100 text-green-800',
-  RECHAZADA: 'bg-red-100 text-red-800'
+  ACEPTADA: 'bg-success/10 text-success',
+  RECHAZADA: 'bg-destructive/10 text-destructive'
 }
 
 // Estado

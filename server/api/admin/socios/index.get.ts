@@ -1,7 +1,7 @@
 // ~/server/api/admin/socios/index.get.ts
 // Lista todos los socios con información de deuda y tipo de membresía
 
-import { Role, ReceiptStatus } from '../../../../prisma/generated/client'
+import { Role } from '../../../../prisma/generated/client'
 
 export default defineEventHandler(async (event) => {
   // Verificar autenticación
@@ -64,9 +64,9 @@ export default defineEventHandler(async (event) => {
         receipts: {
           where: {
             deletedAt: null,
-            status: {
-              in: [ReceiptStatus.PENDING, ReceiptStatus.PARTIALLY_PAID, ReceiptStatus.IN_PROCESS]
-            }
+            isLocked: false,
+            // Misma definición de deuda que en el resto de la app
+            status: { in: ESTADOS_SIN_PAGAR }
           },
           select: {
             totalAmount: true,

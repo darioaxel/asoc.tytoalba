@@ -158,70 +158,51 @@
           </div>
         </CardContent>
 
-        <!-- Sección de Recibo (para tareas de validación de pago) -->
-        <CardContent v-if="task.receipt" class="border-t pt-6">
-          <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
-            <h3 class="font-semibold text-amber-900 mb-2 flex items-center gap-2">
-              <Icon name="lucide:receipt" class="h-5 w-5" />
-              Recibo pendiente de validación
-            </h3>
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-amber-800 font-medium">{{ task.receipt.number }}</p>
-                <p class="text-amber-700 text-sm">
-                  Importe: {{ formatCurrency(task.receipt.totalAmount) }}
-                </p>
-              </div>
-              <div class="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  as-child
-                >
-                  <NuxtLink to="/socios/recibos">
-                    <Icon name="lucide:eye" class="mr-2 h-4 w-4" />
-                    Ver recibo
-                  </NuxtLink>
-                </Button>
-              </div>
+        <!-- Recibos del envío de pago (tareas de validación) -->
+        <CardContent v-if="recibosTarea.length" class="border-t pt-6">
+          <div class="rounded-lg border border-warning/40 bg-warning/10 p-4">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 class="flex items-center gap-2 font-semibold">
+                <Icon name="lucide:receipt" class="h-5 w-5" />
+                Recibos de este pago
+              </h3>
+              <Button v-if="esJunta" size="sm" as-child>
+                <NuxtLink to="/socios/tesoreria">
+                  <Icon name="lucide:shield-check" class="mr-2 h-4 w-4" />
+                  Validar en Tesorería
+                </NuxtLink>
+              </Button>
             </div>
-            
-            <!-- Justificante subido -->
-            <div v-if="task.receipt.receiptFiles?.length > 0" class="mt-4 pt-4 border-t border-amber-200">
-              <p class="text-sm text-amber-800 mb-2">Justificante de transferencia:</p>
-              <div 
-                v-for="rf in task.receipt.receiptFiles" 
-                :key="rf.id"
-                class="flex items-center justify-between bg-white rounded p-2"
-              >
-                <span class="text-sm truncate">{{ rf.file.name }}</span>
-                <Button variant="ghost" size="sm" as-child>
-                  <a :href="rf.file.path" target="_blank" download>
-                    <Icon name="lucide:download" class="mr-1 h-4 w-4" />
-                    Descargar
-                  </a>
-                </Button>
-              </div>
-            </div>
+            <ul class="divide-y divide-warning/30">
+              <li v-for="r in recibosTarea" :key="r.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div>
+                  <p class="font-medium">{{ r.number }}</p>
+                  <p v-if="r.concept" class="text-sm text-muted-foreground">{{ r.concept }}</p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-sm font-medium">{{ formatCurrency(Number(r.totalAmount)) }}</span>
+                  <Badge v-if="r.status" :variant="getStatusVariant(r.status)">{{ getStatusLabel(r.status) }}</Badge>
+                </div>
+              </li>
+            </ul>
+            <p class="mt-3 text-xs text-muted-foreground">
+              La tarea se cierra sola cuando todos los recibos están validados o rechazados.
+            </p>
           </div>
         </CardContent>
 
         <!-- Acciones -->
         <CardFooter class="flex gap-3 pt-6" v-if="canUpdateStatus">
-          <!-- Botón para tareas de validación de pago - un solo paso -->
-          <template v-if="task.receipt">
-            <Button 
-              v-if="['CREADA', 'ASIGNADA', 'EN_CURSO'].includes(task.status)"
-              @click="validatePayment"
-              :disabled="updating"
-              class="bg-primary hover:bg-primary/90 text-primary-foreground"
-            >
-              <Icon v-if="updating" name="lucide:loader-2" class="mr-2 h-4 w-4 animate-spin" />
-              <Icon v-else name="lucide:shield-check" class="mr-2 h-4 w-4" />
-              Validar pago
+          <!-- Las tareas de validación de pago se gestionan desde Tesorería -->
+          <template v-if="recibosTarea.length">
+            <Button v-if="esJunta" as-child>
+              <NuxtLink to="/socios/tesoreria">
+                <Icon name="lucide:shield-check" class="mr-2 h-4 w-4" />
+                Ir a Tesorería
+              </NuxtLink>
             </Button>
           </template>
-          
+
           <!-- Botones normales para otras tareas -->
           <template v-else>
             <Button 
@@ -239,7 +220,7 @@
               v-if="task.status === 'EN_CURSO'"
               @click="updateStatus('ESPERANDO_VALIDACION')"
               :disabled="updating"
-              class="bg-green-600 hover:bg-green-700 text-white dark:bg-green-600 dark:hover:bg-green-500"
+              class="bg-success hover:bg-success/90 text-success-foreground"
             >
               <Icon v-if="updating" name="lucide:loader-2" class="mr-2 h-4 w-4 animate-spin" />
               <Icon v-else name="lucide:check-check" class="mr-2 h-4 w-4" />
@@ -255,6 +236,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { toast } from 'vue-sonner'
+import { getStatusLabel, getStatusVariant } from '~/composables/useMyReceipts'
 
 const route = useRoute()
 const taskId = route.params.id as string
@@ -287,6 +269,14 @@ interface Task {
   assignees: { user: User; assignedAt: string }[]
   documents: { id: string; originalName: string; url: string }[]
   receiptId: string | null
+  validationReceipts?: {
+    id: string
+    number: string
+    concept: string | null
+    status: string | null
+    totalAmount: number | string
+    rejectionReason: string | null
+  }[]
   receipt: {
     id: string
     number: string
@@ -321,14 +311,14 @@ const taskTypeLabels: Record<string, string> = {
 const taskStatusColors: Record<string, string> = {
   CREADA: 'bg-slate-100 text-slate-800',
   ASIGNADA: 'bg-blue-100 text-blue-800',
-  EN_CURSO: 'bg-yellow-100 text-yellow-800',
-  RESUELTA: 'bg-green-100 text-green-800',
+  EN_CURSO: 'bg-warning/10 text-warning',
+  RESUELTA: 'bg-success/10 text-success',
   ESPERANDO_VALIDACION: 'bg-purple-100 text-purple-800'
 }
 
 const taskTypeColors: Record<string, string> = {
-  IMPORTANTE: 'bg-orange-100 text-orange-800 border-orange-200',
-  URGENTE: 'bg-red-100 text-red-800 border-red-200',
+  IMPORTANTE: 'bg-warning/10 text-warning border-warning/30',
+  URGENTE: 'bg-destructive/10 text-destructive border-destructive/30',
   PROPUESTA: 'bg-cyan-100 text-cyan-800 border-cyan-200'
 }
 
@@ -411,28 +401,14 @@ const updateStatus = async (newStatus: string) => {
   }
 }
 
-// Validar pago directamente (un solo paso para tareas de validación)
-const validatePayment = async () => {
-  updating.value = true
-  try {
-    // Marcar tarea como resuelta directamente
-    await $fetch(`/api/tasks/${taskId}`, {
-      method: 'PUT',
-      body: { status: 'RESUELTA' }
-    })
-    
-    toast.success('Pago validado', {
-      description: 'El pago ha sido validado correctamente'
-    })
-    
-    // Redirigir a la lista de tareas o a la validación del recibo
-    navigateTo('/socios/tareas')
-  } catch (error) {
-    toast.error('Error', {
-      description: 'No se pudo validar el pago'
-    })
-  } finally {
-    updating.value = false
-  }
-}
+// Recibos del envío de pago (nuevo formato N:1 o antiguo 1:1)
+const recibosTarea = computed(() => {
+  if (!task.value) return []
+  if (task.value.validationReceipts?.length) return task.value.validationReceipts
+  return task.value.receipt
+    ? [{ ...task.value.receipt, concept: null, status: null, rejectionReason: null }]
+    : []
+})
+
+const esJunta = computed(() => user.value?.role === 'ADMIN' || user.value?.role === 'ROOT')
 </script>

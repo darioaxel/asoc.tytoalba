@@ -40,6 +40,13 @@ export default defineEventHandler(async (event) => {
           userId: session.user.id
         }
       }
+    } else if (!esAdmin(session.user.role)) {
+      // Un socio solo ve las tareas en las que participa (asignado o creador).
+      // Las tareas de contacto, solicitudes y validación de pagos contienen datos personales.
+      where.OR = [
+        { assignees: { some: { userId: session.user.id } } },
+        { creatorId: session.user.id },
+      ]
     }
 
     const [tasks, total] = await Promise.all([

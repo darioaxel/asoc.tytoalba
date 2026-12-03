@@ -48,8 +48,8 @@ export default defineEventHandler(async (event) => {
 
     // Verificar que el coverImage existe si se proporcionó
     if (validated.coverImageId) {
-      const file = await prisma.file.findUnique({
-        where: { id: validated.coverImageId }
+      const file = await prisma.file.findFirst({
+        where: { id: validated.coverImageId, ...filtroArchivosPropios(session.user) }
       })
       if (!file) {
         throw createError({
@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
         title: validated.title,
         slug: validated.slug,
         excerpt: excerpt || '',
-        content: validated.content || '',
+        content: sanearContenidoAlGuardar(validated.content),
         coverImageId: validated.coverImageId,
         published: validated.published,
         publishedAt: validated.published ? new Date() : null,

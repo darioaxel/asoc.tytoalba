@@ -78,6 +78,11 @@
 </template>
 
 <script setup lang="ts">
+useSeoMeta({
+  title: 'Blog',
+  description: 'Noticias, crónicas y actividades de la Asociación Tyto Alba.',
+})
+
 
 // Estado
 const search = ref('')

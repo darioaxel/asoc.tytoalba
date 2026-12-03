@@ -4,87 +4,80 @@ import bcrypt from 'bcrypt'
 
 const loginSchema = z.object({
   email: z.string().email().toLowerCase(),
-  password: z.string().min(8),
+  password: z.string().min(8).max(200),
 })
 
+const credencialesInvalidas = () =>
+  createError({ statusCode: 401, message: 'Credenciales inválidas' })
+
+// Hash ficticio para igualar tiempos cuando el email no existe
+let hashFicticio: string | null = null
+const obtenerHashFicticio = async () => (hashFicticio ??= await bcrypt.hash('usuario-inexistente', 12))
+
 export default defineEventHandler(async (event) => {
+  // Límite por IP (fuerza bruta general)
+  await limitarPeticiones(event, 'login-ip', 20, 15 * 60)
+
   const body = await readValidatedBody(event, loginSchema.parse)
-  
-  console.log('=== 🔐 INICIO LOGIN ===')
-  console.log('📧 Email recibido:', body.email)
-  console.log('🔑 Password recibida:', body.password)
-  
-  // Buscar usuario con TODOS los campos necesarios
+
+  // Límite por cuenta (fuerza bruta contra un usuario desde varias IPs)
+  await limitarPeticiones(event, 'login-email', 10, 15 * 60, body.email)
+
   const dbUser = await prisma.user.findUnique({
     where: { email: body.email },
     select: {
       id: true,
-      email: true,  
+      email: true,
       role: true,
       firstName: true,
       lastName: true,
+      picture: true,
       isActive: true,
       passwordHash: true,
-      failedLoginAttempts: true,      
-    }
+    },
   })
-  
-  console.log('👤 Usuario encontrado:', dbUser)
-  console.log('✅ Usuario activo:', dbUser?.isActive)
-  console.log('🔐 Tiene passwordHash:', !!dbUser?.passwordHash)
 
-  // ✅ Verificación PASO A PASO
-  if (!dbUser) {
-    console.log('❌ ERROR: Usuario no encontrado')
-    throw createError({ statusCode: 401, message: 'Credenciales inválidas' })
+  if (!dbUser || !dbUser.passwordHash) {
+    // No revelar por tiempo de respuesta si el email existe
+    await bcrypt.compare(body.password, await obtenerHashFicticio())
+    throw credencialesInvalidas()
   }
-
-  if (!dbUser.isActive) {
-    console.log('❌ ERROR: Usuario inactivo')
-    throw createError({ statusCode: 401, message: 'Credenciales inválidas' })
-  }
-
-  if (!dbUser.passwordHash) {
-    console.log('❌ ERROR: Sin passwordHash (usuario OAuth?)')
-    throw createError({ statusCode: 401, message: 'Credenciales inválidas' })
-  }
-
-  console.log('🔐 Comparando passwords...')
-  console.log('📥 Password plana:', body.password)
-  console.log('🗃️ Password hash:', dbUser.passwordHash.substring(0, 20) + '...')
 
   const valid = await bcrypt.compare(body.password, dbUser.passwordHash)
-  console.log('✅ Resultado bcrypt.compare:', valid)
 
   if (!valid) {
-    console.log('❌ ERROR: Password incorrecta')
     await prisma.user.update({
       where: { id: dbUser.id },
       data: { failedLoginAttempts: { increment: 1 } },
     })
-    throw createError({ statusCode: 401, message: 'Credenciales inválidas' })
+    throw credencialesInvalidas()
   }
 
-  console.log('🎉 LOGIN EXITOSO para:', dbUser.email)
+  if (!dbUser.isActive) {
+    // Contraseña correcta, pero la cuenta está pendiente de aprobación o dada de baja
+    throw createError({
+      statusCode: 403,
+      message: 'Tu cuenta no está activa. Si acabas de registrarte, la junta debe aprobar tu alta.',
+    })
+  }
 
-  // Actualizar último login
   await prisma.user.update({
     where: { id: dbUser.id },
     data: { failedLoginAttempts: 0, lastLoginAt: new Date() },
   })
 
-  // Crear sesión
   await setUserSession(event, {
-    user: { id: dbUser.id, 
-            email: dbUser.email, 
-            role: dbUser.role, 
-            firstName: dbUser.firstName,
-            lastName: dbUser.lastName,
-            isActive: dbUser.isActive},
+    user: {
+      id: dbUser.id,
+      email: dbUser.email,
+      role: dbUser.role,
+      firstName: dbUser.firstName,
+      lastName: dbUser.lastName,
+      picture: dbUser.picture,
+      isActive: dbUser.isActive,
+    },
     loggedInAt: new Date().toISOString(),
   })
-
-  console.log('=== ✅ LOGIN COMPLETADO ===')
 
   return {
     success: true,
@@ -94,6 +87,6 @@ export default defineEventHandler(async (event) => {
       role: dbUser.role,
       firstName: dbUser.firstName,
       lastName: dbUser.lastName,
-    }
+    },
   }
 })

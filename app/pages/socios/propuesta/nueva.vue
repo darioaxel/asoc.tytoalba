@@ -19,40 +19,40 @@
     <form @submit.prevent="submitForm" class="space-y-6">
       <!-- Título -->
       <div class="space-y-2">
-        <Label for="title">Título <span class="text-red-500">*</span></Label>
+        <Label for="title">Título <span class="text-destructive">*</span></Label>
         <Input 
           id="title"
           v-model="form.title"
           placeholder="Título de la propuesta"
-          :class="{ 'border-red-500': errors.title }"
+          :class="{ 'border-destructive': errors.title }"
         />
-        <p v-if="errors.title" class="text-sm text-red-500">{{ errors.title }}</p>
+        <p v-if="errors.title" class="text-sm text-destructive">{{ errors.title }}</p>
       </div>
 
       <!-- Resumen -->
       <div class="space-y-2">
-        <Label for="summary">Resumen <span class="text-red-500">*</span></Label>
+        <Label for="summary">Resumen <span class="text-destructive">*</span></Label>
         <Textarea 
           id="summary"
           v-model="form.summary"
           placeholder="Breve resumen de la propuesta (visible en el listado)"
           rows="3"
-          :class="{ 'border-red-500': errors.summary }"
+          :class="{ 'border-destructive': errors.summary }"
         />
-        <p v-if="errors.summary" class="text-sm text-red-500">{{ errors.summary }}</p>
+        <p v-if="errors.summary" class="text-sm text-destructive">{{ errors.summary }}</p>
       </div>
 
       <!-- Descripción completa -->
       <div class="space-y-2">
-        <Label for="description">Descripción completa <span class="text-red-500">*</span></Label>
+        <Label for="description">Descripción completa <span class="text-destructive">*</span></Label>
         <Textarea 
           id="description"
           v-model="form.description"
           placeholder="Descripción detallada de la propuesta"
           rows="8"
-          :class="{ 'border-red-500': errors.description }"
+          :class="{ 'border-destructive': errors.description }"
         />
-        <p v-if="errors.description" class="text-sm text-red-500">{{ errors.description }}</p>
+        <p v-if="errors.description" class="text-sm text-destructive">{{ errors.description }}</p>
       </div>
 
       <!-- Fechas -->
@@ -144,7 +144,7 @@
               />
               <button
                 type="button"
-                class="absolute top-1 right-1 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs hover:bg-red-600"
+                class="absolute top-1 right-1 w-6 h-6 bg-destructive text-white rounded-full flex items-center justify-center text-xs hover:bg-destructive"
                 @click="removeImage(index)"
               >
                 ×
@@ -189,7 +189,7 @@
               </div>
               <button
                 type="button"
-                class="text-red-500 hover:text-red-700"
+                class="text-destructive hover:text-destructive"
                 @click="removeDocument(index)"
               >
                 <Icon name="lucide:x" class="h-4 w-4" />

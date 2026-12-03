@@ -85,8 +85,8 @@
         v-else 
         class="flex items-center gap-4 p-4 bg-muted rounded-lg animate-in fade-in"
       >
-        <div class="h-12 w-12 rounded-lg bg-green-100 flex items-center justify-center">
-          <FileCheck class="h-6 w-6 text-green-600" />
+        <div class="h-12 w-12 rounded-lg bg-success/10 flex items-center justify-center">
+          <FileCheck class="h-6 w-6 text-success" />
         </div>
         
         <div class="flex-1 min-w-0">

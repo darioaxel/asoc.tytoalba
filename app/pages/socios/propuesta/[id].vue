@@ -52,7 +52,7 @@
       <!-- Votación y días restantes -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <!-- Card de votos -->
-        <Card :class="proposal.userVoted ? 'border-green-500' : ''">
+        <Card :class="proposal.userVoted ? 'border-success' : ''">
           <CardHeader>
             <CardTitle class="text-lg flex items-center gap-2">
               <Icon name="lucide:bar-chart-3" class="h-5 w-5" />
@@ -62,13 +62,13 @@
           <CardContent class="space-y-4">
             <div class="flex items-center justify-center gap-8">
               <div class="text-center">
-                <Icon name="lucide:thumbs-up" class="h-8 w-8 text-green-600 mx-auto mb-1" />
-                <p class="text-2xl font-bold text-green-600">{{ proposal.upVotes }}</p>
+                <Icon name="lucide:thumbs-up" class="h-8 w-8 text-success mx-auto mb-1" />
+                <p class="text-2xl font-bold text-success">{{ proposal.upVotes }}</p>
                 <p class="text-xs text-muted-foreground">A favor</p>
               </div>
               <div class="text-center">
-                <Icon name="lucide:thumbs-down" class="h-8 w-8 text-red-600 mx-auto mb-1" />
-                <p class="text-2xl font-bold text-red-600">{{ proposal.downVotes }}</p>
+                <Icon name="lucide:thumbs-down" class="h-8 w-8 text-destructive mx-auto mb-1" />
+                <p class="text-2xl font-bold text-destructive">{{ proposal.downVotes }}</p>
                 <p class="text-xs text-muted-foreground">En contra</p>
               </div>
             </div>
@@ -82,7 +82,7 @@
                 <Icon name="lucide:vote" class="mr-2 h-4 w-4" />
                 Votar ahora
               </Button>
-              <div v-else class="text-center text-green-600 text-sm">
+              <div v-else class="text-center text-success text-sm">
                 <Icon name="lucide:check-circle" class="h-4 w-4 inline mr-1" />
                 Ya has votado {{ proposal.userVoteType === 'UP' ? 'a favor' : 'en contra' }}
               </div>
@@ -100,7 +100,7 @@
           </CardHeader>
           <CardContent>
             <div v-if="proposal.status === 'VOTANDO' && proposal.daysRemaining !== null" class="text-center">
-              <p class="text-3xl font-bold" :class="proposal.daysRemaining > 0 ? 'text-blue-600' : 'text-red-600'">
+              <p class="text-3xl font-bold" :class="proposal.daysRemaining > 0 ? 'text-blue-600' : 'text-destructive'">
                 {{ proposal.daysRemaining > 0 ? proposal.daysRemaining : 0 }}
               </p>
               <p class="text-sm text-muted-foreground">
@@ -164,7 +164,7 @@
             <Badge 
               v-for="vote in proposal.votes" 
               :key="vote.id"
-              :class="vote.type === 'UP' ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-red-100 text-red-800 hover:bg-red-200'"
+              :class="vote.type === 'UP' ? 'bg-success/10 text-success hover:bg-success/20' : 'bg-destructive/10 text-destructive hover:bg-destructive/20'"
               class="cursor-default"
             >
               <Icon 
@@ -290,21 +290,21 @@
             <Button 
               variant="outline" 
               size="lg"
-              class="flex-1 border-green-500 hover:bg-green-50"
+              class="flex-1 border-success hover:bg-success/5"
               :disabled="voteDialog.loading"
               @click="submitVote('UP')"
             >
-              <Icon name="lucide:thumbs-up" class="h-6 w-6 mr-2 text-green-600" />
+              <Icon name="lucide:thumbs-up" class="h-6 w-6 mr-2 text-success" />
               A favor
             </Button>
             <Button 
               variant="outline" 
               size="lg"
-              class="flex-1 border-red-500 hover:bg-red-50"
+              class="flex-1 border-destructive hover:bg-destructive/5"
               :disabled="voteDialog.loading"
               @click="submitVote('DOWN')"
             >
-              <Icon name="lucide:thumbs-down" class="h-6 w-6 mr-2 text-red-600" />
+              <Icon name="lucide:thumbs-down" class="h-6 w-6 mr-2 text-destructive" />
               En contra
             </Button>
           </div>
@@ -322,7 +322,7 @@
     <Dialog v-model:open="deleteDialog.open">
       <DialogContent class="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle class="text-red-600">Eliminar propuesta</DialogTitle>
+          <DialogTitle class="text-destructive">Eliminar propuesta</DialogTitle>
           <DialogDescription>
             ¿Estás seguro de que deseas eliminar esta propuesta? Esta acción no se puede deshacer.
           </DialogDescription>
@@ -412,8 +412,8 @@ const proposalStatusLabels: Record<string, string> = {
 
 const proposalStatusColors: Record<string, string> = {
   VOTANDO: 'bg-blue-100 text-blue-800',
-  ACEPTADA: 'bg-green-100 text-green-800',
-  RECHAZADA: 'bg-red-100 text-red-800'
+  ACEPTADA: 'bg-success/10 text-success',
+  RECHAZADA: 'bg-destructive/10 text-destructive'
 }
 
 // Computed

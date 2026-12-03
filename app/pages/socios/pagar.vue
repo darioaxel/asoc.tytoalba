@@ -115,9 +115,6 @@ function cancel() {
 }
 
 async function submit() {
-  console.log('🚀 Iniciando submit de pago')
-  console.log('📋 selectedIds:', selectedIds.value)
-  console.log('📎 uploadedFile:', uploadedFile.value)
 
   if (selectedIds.value.length === 0) {
     toast.error('Selecciona al menos un recibo')
@@ -134,13 +131,11 @@ async function submit() {
       receiptIds: selectedIds.value,
       fileId: uploadedFile.value.id,
     }
-    console.log('📤 Enviando payload:', body)
 
     const response = await $fetch('/api/receipts/pay', {
       method: 'POST',
       body,
     })
-    console.log('✅ Respuesta del servidor:', response)
     
     toast.success('Pago registrado', {
       description: 'Tu pago ha sido registrado y está pendiente de validación',

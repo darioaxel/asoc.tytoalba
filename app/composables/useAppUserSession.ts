@@ -1,12 +1,12 @@
 // ~/composables/useAppUserSession.ts
 
 import { useEventBus } from '@vueuse/core'
-import type { UserSessionState, FullUser } from '~/types/auth' // ✅ Usa alias
+import type { UserSessionState, FullUser } from '#shared/types/sesion'
 
 export const authBus = useEventBus<string>('auth-events')
 
 export const useAppUserSession = () => {
-  const { user: baseUser } = useUserSession()
+  const { user: baseUser, clear: limpiarSesion } = useUserSession()
 
   // Estado reactivo compartido
   const state = useState<UserSessionState>('auth:state', () => ({
@@ -52,7 +52,6 @@ export const useAppUserSession = () => {
   watch(
     () => baseUser.value?.id,
     (userId) => {
-      console.log('👀 ID de usuario cambiado:', userId)
       if (userId) {
         loadUser()
       } else {
@@ -65,13 +64,11 @@ export const useAppUserSession = () => {
 
   // Listener de eventos globales
   authBus.on((event) => {
-    console.log('📡 Evento recibido:', event)
 
     if (event === 'logout') {
       // ✅ Reset completo (ya estaba bien)
       state.value = { user: null, loggedIn: false, loading: false, role: null }
       clearNuxtData('/api/user')
-      console.log('✅ Estado reseteado por evento logout')
     } else if (event === 'login') {
       loadUser()
     }
@@ -89,13 +86,13 @@ export const useAppUserSession = () => {
   const logout = async (): Promise<void> => {
     try {
       await $fetch('/api/auth/logout', { method: 'POST' })
-      await clearUserSession()
+      await limpiarSesion()
       authBus.emit('logout')
-      await navigateTo('/login')
+      await navigateTo('/socios/login')
     } catch (error) {
       console.error('❌ Error en logout:', error)
       authBus.emit('logout')
-      await navigateTo('/login') // ✅ CORREGIDO: await faltaba en tu versión
+      await navigateTo('/socios/login') // ✅ CORREGIDO: await faltaba en tu versión
     }
   }
 

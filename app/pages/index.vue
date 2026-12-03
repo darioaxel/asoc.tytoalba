@@ -5,7 +5,7 @@
       <!-- Fondo difuminado -->
       <div
         class="absolute inset-0 bg-cover bg-center blur-[2px]"
-        style="background-image: url('/images/old-page/fondo-1.png')"
+        :style="{ backgroundImage: `url('${fondo}')` }"
       />
       <!-- Capa oscura semitransparente para mejorar legibilidad -->
       <div class="absolute inset-0 bg-black/40" />
@@ -59,6 +59,16 @@ Ven a conocernos y únete a este bonito proyecto! WEB EN PRUEBAS!
 </template>
 
 <script lang="ts" setup>
+// Fondo optimizado por @nuxt/image (WebP redimensionado en lugar del original)
+const fondo = useImage()('/images/old-page/fondo-1.png', { width: 1920, quality: 70, format: 'webp' })
+
+useSeoMeta({
+  title: 'Asociación Tyto Alba',
+  description: 'Asociación Tyto Alba: rocódromo, salas de ensayo, música y actividades. Hazte socio y participa.',
+})
+// En portada el título ya es el nombre: sin sufijo
+useHead({ titleTemplate: '%s' })
+
 // Fetch últimos 5 posts publicados
 const { data: postsData } = await useLazyFetch('/api/posts/latest', {
   query: { limit: 5 }

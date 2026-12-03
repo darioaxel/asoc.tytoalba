@@ -3,7 +3,7 @@
     <Card>
       <CardHeader class="pb-2">
         <CardDescription>Deuda total</CardDescription>
-        <CardTitle class="text-3xl" :class="totalDebt > 0 ? 'text-destructive' : 'text-green-600'">
+        <CardTitle class="text-3xl" :class="totalDebt > 0 ? 'text-destructive' : 'text-success'">
           {{ formatCurrency(totalDebt) }}
         </CardTitle>
       </CardHeader>
@@ -33,7 +33,7 @@
         <CardDescription>Quedaría pendiente</CardDescription>
         <CardTitle 
           class="text-3xl"
-          :class="remaining === 0 ? 'text-green-600' : ''"
+          :class="remaining === 0 ? 'text-success' : ''"
         >
           {{ formatCurrency(remaining) }}
         </CardTitle>

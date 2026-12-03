@@ -48,7 +48,7 @@ export default defineEventHandler(async (event) => {
     const existingPost = await prisma.post.findFirst({
       where: { 
         id,
-        authorId: session.user.id
+        ...(esAdmin(session.user.role) ? {} : { authorId: session.user.id }), // autor o admin
       }
     })
 
@@ -74,8 +74,8 @@ export default defineEventHandler(async (event) => {
 
     // Verificar que el coverImage existe si se proporcionó
     if (validated.coverImageId) {
-      const file = await prisma.file.findUnique({
-        where: { id: validated.coverImageId }
+      const file = await prisma.file.findFirst({
+        where: { id: validated.coverImageId, ...filtroArchivosPropios(session.user) }
       })
       if (!file) {
         throw createError({
@@ -110,7 +110,7 @@ export default defineEventHandler(async (event) => {
       ...(validated.slug && { slug: validated.slug }),
       ...(validated.excerpt !== undefined && { excerpt: validated.excerpt }),
       ...(validated.coverImageId !== undefined && { coverImageId: validated.coverImageId }),
-      ...(validated.content !== undefined && { content: validated.content }),
+      ...(validated.content !== undefined && { content: sanearContenidoAlGuardar(validated.content) }),
       ...(validated.published !== undefined && { 
         published: validated.published,
         publishedAt: validated.published ? new Date() : null 
@@ -147,7 +147,6 @@ export default defineEventHandler(async (event) => {
       },
     })
 
-    console.log(`✅ Post "${post.title}" actualizado por ${session.user.email}`)
 
     return {
       success: true,

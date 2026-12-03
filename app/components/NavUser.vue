@@ -41,6 +41,7 @@ const props = defineProps<{
 }>()
 
 const { isMobile } = useSidebar()
+const { logout } = useAppUserSession()
 const colorMode = useColorMode()
 
 const toggleTheme = () => {
@@ -117,7 +118,7 @@ const currentThemeLabel = computed(() => colorMode.value === 'dark' ? 'Modo clar
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem @click="$fetch('/api/auth/logout', { method: 'POST' }).then(() => navigateTo('/login'))">
+          <DropdownMenuItem @click="logout">
             <LogOut class="mr-2 h-4 w-4" />
             Cerrar sesión
           </DropdownMenuItem>

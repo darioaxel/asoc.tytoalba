@@ -43,9 +43,14 @@ model Receipt {
 
   payments     Payment[]
   receiptFiles ReceiptFile[] // ← CORREGIDO: receiptFiles, no files
-  task         Task? // Relación 1:1 con tarea de validación
+  task         Task? // Relación 1:1 con tarea de validación (formato antiguo: una tarea por recibo)
+
+  // Tarea de validación del envío de pago actual (una tarea agrupa N recibos)
+  validationTaskId String?
+  validationTask   Task?   @relation("TaskValidationReceipts", fields: [validationTaskId], references: [id], onDelete: SetNull)
 
   @@unique([number, fiscalYear])
+  @@index([validationTaskId])
   @@index([userId, status, dueDate])
   @@index([status, isLocked])
   @@index([isLocked, issueDate])

@@ -1,13 +1,13 @@
-export default defineEventHandler(async (event) => {
-  const session = await getUserSession(event)
-  if (!session.user?.id) {
-    throw createError({ statusCode: 401, message: 'No autenticado' })
-  }
+// server/api/receipts/pending.get.ts
+// Recibos que el socio puede pagar ahora: pendientes y devueltos (reintento).
 
-  const receipts = await prisma.receipt.findMany({
+export default defineEventHandler(async (event) => {
+  const usuario = await requerirUsuario(event)
+
+  const recibos = await prisma.receipt.findMany({
     where: {
-      userId: session.user.id,
-      status: 'PENDING',
+      userId: usuario.id,
+      status: { in: ESTADOS_PAGABLES },
       isLocked: false,
       deletedAt: null,
     },
@@ -17,17 +17,24 @@ export default defineEventHandler(async (event) => {
       number: true,
       fiscalYear: true,
       concept: true,
+      status: true,
       totalAmount: true,
+      paidAmount: true,
       dueDate: true,
       issueDate: true,
+      rejectionReason: true,
     },
   })
 
-  const totalDebt = receipts.reduce((sum, r) => sum + Number(r.totalAmount), 0)
+  const receipts = recibos.map(({ paidAmount, totalAmount, ...r }) => ({
+    ...r,
+    // Importe a pagar como número (Decimal llega al cliente como string)
+    totalAmount: importePendiente({ totalAmount, paidAmount }),
+  }))
 
   return {
     receipts,
-    totalDebt,
+    totalDebt: Math.round(receipts.reduce((s, r) => s + r.totalAmount, 0) * 100) / 100,
     count: receipts.length,
   }
 })

@@ -295,10 +295,8 @@ async function onSubmit() {
 }
 
 // SEO
-useHead({
-  title: 'Contacto - Asociación Tyto Alba',
-  meta: [
-    { name: 'description', content: 'Ponte en contacto con la Asociación Tyto Alba. Formulario de contacto, teléfono, email y dirección.' }
-  ]
+useSeoMeta({
+  title: 'Contacto',
+  description: 'Ponte en contacto con la Asociación Tyto Alba. Formulario de contacto, teléfono, email y dirección.',
 })
 </script>

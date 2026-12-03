@@ -1,8 +1,9 @@
 import tailwindcss from "@tailwindcss/vite"; 
 
 export default defineNuxtConfig({
-  // Desactivar SSR temporalmente para reducir uso de memoria en build
-  ssr: false,
+  // SSR en la parte pública (SEO y primera carga rápida).
+  // El área de socios es una SPA: ver routeRules '/socios/**'.
+  ssr: true,
   
   hooks: {
     // Desactivar completamente el prerender para evitar out of memory en build
@@ -10,11 +11,55 @@ export default defineNuxtConfig({
       routes.clear()
     }
   },
+  // Rutas antiguas → nuevas (enlaces guardados)
+  routeRules: {
+    // Área privada: solo cliente (sesión, formularios, tablas)
+    '/socios/**': { ssr: false },
+    '/login': { redirect: '/socios/login' },
+    '/register': { redirect: '/socios/signup' },
+    '/admin': { redirect: '/socios/tesoreria' },
+    '/protected': { redirect: '/socios' },
+  },
+
   app: {
     head: {
+      htmlAttrs: { lang: 'es' },
       title: 'Asociación Tyto Alba',
       titleTemplate: '%s - Tyto Alba',
     }
+  },
+
+  site: {
+    url: 'https://www.tytoalba.org',
+    name: 'Asociación Tyto Alba',
+    description: 'Asociación cultural y deportiva: rocódromo, salas de ensayo, música y actividades para socios.',
+    defaultLocale: 'es',
+  },
+
+  robots: {
+    // El área de socios y las páginas de error no se indexan
+    disallow: ['/socios', '/forbidden'],
+    allow: ['/socios/landing', '/socios/solicitud'],
+  },
+
+  sitemap: {
+    // Ojo: 'include' en sitemap es un FILTRO (deja solo lo que coincide), no añade URLs
+    exclude: ['/socios', '/socios/**', '/forbidden', '/login', '/register', '/admin', '/protected'],
+    sources: ['/api/__sitemap__/posts'],
+  },
+
+  schemaOrg: {
+    identity: {
+      type: 'Organization',
+      name: 'Asociación Tyto Alba',
+      url: 'https://www.tytoalba.org',
+      logo: '/images/logo-f1.png',
+    },
+  },
+
+  image: {
+    quality: 75,
+    format: ['webp'],
   },
   modules: [
     'nuxt-auth-utils',
@@ -28,12 +73,19 @@ export default defineNuxtConfig({
     "@nuxt/eslint",
     "@vueuse/nuxt",
     "shadcn-nuxt",
-    // "@nuxt/image", // Temporalmente deshabilitado - causa problemas con imágenes locales
+    // Imágenes optimizadas (ipx) solo desde public/. Las subidas (/uploads/*) NO pasan
+    // por ipx: comparten carpeta con los justificantes y se sirven con control de acceso.
+    "@nuxt/image",
     "@nuxt/fonts",
-    // "@nuxtjs/seo", // Temporalmente deshabilitado - causa error useHead
+    // SEO: módulos sueltos en vez de @nuxtjs/seo (evita og-image/link-checker y
+    // las versiones que exigen Nuxt >= 4.6)
+    "nuxt-site-config",
+    "@nuxtjs/robots",
+    "@nuxtjs/sitemap",
+    "nuxt-schema-org",
+    "nuxt-seo-utils",
     "@nuxt/icon",
     "nuxt-svgo",
-    '@vueuse/nuxt',
     '@nuxt/content',
   ],
 
@@ -105,12 +157,5 @@ export default defineNuxtConfig({
     externals: {
       external: ['@prisma/client', '.prisma/client']
     },
-    publicAssets: [
-      {
-        dir: process.cwd() + '/uploads',
-        baseURL: '/uploads',
-        maxAge: 60 * 60 * 24 * 365 // 1 año de caché
-      }
-    ]
   }, 
 })

@@ -135,7 +135,7 @@
                   <span
                     :class="{
                       'text-destructive font-medium': socio.deudaTotal > 0,
-                      'text-green-600': socio.deudaTotal === 0
+                      'text-success': socio.deudaTotal === 0
                     }"
                   >
                     {{ formatCurrency(socio.deudaTotal) }}
@@ -182,7 +182,7 @@
     <Dialog v-model:open="toggleDialog.open">
       <DialogContent class="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle :class="toggleDialog.activar ? 'text-green-600' : 'text-red-600'">
+          <DialogTitle :class="toggleDialog.activar ? 'text-success' : 'text-destructive'">
             {{ toggleDialog.activar ? 'Habilitar usuario' : 'Deshabilitar usuario' }}
           </DialogTitle>
           <DialogDescription>

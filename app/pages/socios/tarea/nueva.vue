@@ -256,7 +256,8 @@ import {
 } from '@/components/ui/select'
 
 definePageMeta({
-  middleware: ['ADMIN', 'ROOT'],
+  middleware: ['auth'],
+  roles: ['ADMIN', 'ROOT'],
   layout: 'dashboard',
 })
 

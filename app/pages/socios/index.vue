@@ -2,7 +2,7 @@
 <template>
   <div class="min-h-screen">
     <!-- Header con imagen de fondo -->
-    <PageHeader class="relative bg-cover bg-center bg-no-repeat" style="background-image: url('/images/old-page/socios.jpg');">
+    <PageHeader class="relative bg-cover bg-center bg-no-repeat" :style="{ backgroundImage: `url('${fondo}')` }">
       <!-- Overlay oscuro para mejorar legibilidad -->
       <div class="absolute inset-0 bg-black/40"></div>
       <PageHeaderHeading class="relative z-10 text-white drop-shadow-lg">
@@ -46,13 +46,13 @@
       <Card class="hover:shadow-md transition-shadow">
         <CardHeader class="pb-3">
           <CardTitle class="text-lg flex items-center gap-2">
-            <Icon name="lucide:receipt" class="h-5 w-5 text-amber-500" />
+            <Icon name="lucide:receipt" class="h-5 w-5 text-warning" />
             Mis Recibos
           </CardTitle>
           <CardDescription>Estado de tus cuotas</CardDescription>
         </CardHeader>
         <CardContent>
-          <p class="text-3xl font-bold" :class="debt > 0 ? 'text-destructive' : 'text-green-600'">
+          <p class="text-3xl font-bold" :class="debt > 0 ? 'text-destructive' : 'text-success'">
             {{ formatCurrency(debt) }}
           </p>
           <p class="text-sm text-muted-foreground">
@@ -185,6 +185,10 @@
 import Autoplay from 'embla-carousel-autoplay'
 import { Icon } from '#components'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
+
+// Fondo optimizado por @nuxt/image (WebP redimensionado en lugar del original)
+const fondo = useImage()('/images/old-page/socios.jpg', { width: 1920, quality: 70, format: 'webp' })
+
 
 definePageMeta({
   middleware: ['auth'],

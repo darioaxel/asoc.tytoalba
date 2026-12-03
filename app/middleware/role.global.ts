@@ -1,28 +1,33 @@
-export default defineNuxtRouteMiddleware((to) => {
-  const { user, loggedIn } = useUserSession()
-  
-  // Lee los roles permitidos desde definePageMeta
-  const allowed = to.meta.roles as string[] | undefined
-  
-  // Si la página no tiene roles definidos, es pública - permitir acceso
-  if (!allowed || allowed.length === 0) {
-    return
-  }
-  
-  // A partir de aquí, la página tiene restricción de roles
-  
-  // Si no está logueado y la página requiere roles → redirigir a login
-  if (!loggedIn.value) {
-    return navigateTo("/socios/login")
-  }
-  
-  // Debug
-  console.log('Está entrando en: ', to.path)
-  console.log('ROLES permitidos en la web:', allowed)
-  console.log('ROL del usuario:', user.value?.role)
+// app/middleware/role.global.ts
+// Control de acceso centralizado (se ejecuta en todas las navegaciones):
+//   1. Todo /socios/** exige sesión, salvo las páginas públicas del área de socios.
+//   2. Las páginas con `definePageMeta({ roles: [...] })` exigen uno de esos roles.
+// El servidor vuelve a comprobar permisos en cada endpoint: esto es solo la UX.
 
-  // Si el usuario no tiene uno de los roles permitidos → forbidden
-  if (!allowed.includes(user.value?.role || '')) {
-    return navigateTo("/forbidden")
+const PAGINAS_PUBLICAS_SOCIOS = new Set([
+  '/socios/login',
+  '/socios/signup',
+  '/socios/solicitud',
+  '/socios/landing',
+])
+
+export default defineNuxtRouteMiddleware(async (to) => {
+  const { user, loggedIn, fetch } = useUserSession()
+
+  const zonaPrivada = to.path.startsWith('/socios') && !PAGINAS_PUBLICAS_SOCIOS.has(to.path)
+  const rolesPermitidos = to.meta.roles as string[] | undefined
+  const requiereRol = !!rolesPermitidos?.length
+
+  if (!zonaPrivada && !requiereRol) return
+
+  // En modo SPA la sesión puede no estar cargada todavía
+  if (!loggedIn.value) await fetch()
+
+  if (!loggedIn.value) {
+    return navigateTo({ path: '/socios/login', query: { redirect: to.fullPath } })
+  }
+
+  if (requiereRol && !rolesPermitidos!.includes(user.value?.role || '')) {
+    return navigateTo('/forbidden')
   }
 })

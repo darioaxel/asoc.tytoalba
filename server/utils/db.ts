@@ -1,37 +1,25 @@
+// server/utils/db.ts
+// Cliente Prisma único para toda la app (auto-importado por Nitro como `prisma`).
+// DB_ADAPTER=pg  → PostgreSQL nativo (producción con shared-postgres, Docker)
+// DB_ADAPTER=neon (por defecto) → Neon serverless (desarrollo)
+
 import { PrismaClient } from '../../prisma/generated/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaNeon } from '@prisma/adapter-neon'
 import { Pool } from 'pg'
 
-const prismaClientSingleton = () => {
-  // Usar cliente global del plugin si existe
-  const globalPrisma = (globalThis as any).__prisma
-  if (globalPrisma) {
-    return globalPrisma
+function crearCliente(): PrismaClient {
+  const connectionString = process.env.DATABASE_URL
+  if ((process.env.DB_ADAPTER || 'neon') === 'pg') {
+    const pool = new Pool({ connectionString })
+    return new PrismaClient({ adapter: new PrismaPg(pool) })
   }
-
-  const dbAdapter = process.env.DB_ADAPTER || 'neon'
-  
-  if (dbAdapter === 'pg') {
-    // PostgreSQL local/Docker
-    console.log('[Prisma DB] Usando PrismaPg adapter (PostgreSQL)')
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL })
-    const adapter = new PrismaPg(pool)
-    return new PrismaClient({ adapter })
-  } else {
-    // Neon.tech
-    console.log('[Prisma DB] Usando PrismaNeon adapter (Neon)')
-    const neonPool = new PrismaNeon({ connectionString: process.env.DATABASE_URL })
-    return new PrismaClient({ adapter: neonPool })
-  }
+  return new PrismaClient({ adapter: new PrismaNeon({ connectionString }) })
 }
 
-type PrismaClientSingleton = ReturnType<typeof prismaClientSingleton>
+// En desarrollo el HMR recarga módulos: reutilizamos el cliente para no abrir pools nuevos
+const globalParaPrisma = globalThis as unknown as { __prisma?: PrismaClient }
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClientSingleton | undefined
-}
+export const prisma: PrismaClient = globalParaPrisma.__prisma ?? crearCliente()
 
-export const prisma = globalForPrisma.prisma ?? prismaClientSingleton()
-
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
+if (process.env.NODE_ENV !== 'production') globalParaPrisma.__prisma = prisma

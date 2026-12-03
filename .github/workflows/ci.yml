@@ -1,0 +1,178 @@
+# =============================================================================
+# CI - Asociación Tyto Alba
+# Se ejecuta en ramas de trabajo y pull requests (NO despliega nada).
+# El deploy a producción sigue en deploy-hetzner.yml (push a main/master).
+#
+# - calidad: tests + lint + typecheck con "trinquete": falla si el número de errores
+#   SUBE respecto al umbral. Al corregir errores, bajar los umbrales.
+# - imagen:  construye la imagen Docker de producción igual que el deploy.
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches-ignore: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Umbrales máximos de errores (ir bajándolos, nunca subirlos)
+  MAX_ERRORES_LINT: 756
+  MAX_ERRORES_TS: 54
+
+jobs:
+  calidad:
+    name: Lint, typecheck y tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: tytoalba
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Instalar dependencias (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint (trinquete)
+        run: |
+          pnpm exec eslint . -f json -o eslint.json || true
+          ERRORES=$(node -e 'const r=require("./eslint.json");console.log(r.reduce((a,f)=>a+f.errorCount,0))')
+          echo "Errores de lint: $ERRORES (máximo $MAX_ERRORES_LINT)"
+          echo "### Lint: $ERRORES errores (máx. $MAX_ERRORES_LINT)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ERRORES" -gt "$MAX_ERRORES_LINT" ]; then
+            pnpm exec eslint . || true
+            echo "::error::Los errores de lint han aumentado ($ERRORES > $MAX_ERRORES_LINT)"
+            exit 1
+          fi
+
+      - name: Typecheck (trinquete)
+        run: |
+          pnpm exec vue-tsc -b --noEmit > tsc.txt 2>&1 || true
+          ERRORES=$(grep -c "error TS" tsc.txt || true)
+          echo "Errores de TypeScript: $ERRORES (máximo $MAX_ERRORES_TS)"
+          echo "### TypeScript: $ERRORES errores (máx. $MAX_ERRORES_TS)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ERRORES" -gt "$MAX_ERRORES_TS" ]; then
+            cat tsc.txt
+            echo "::error::Los errores de TypeScript han aumentado ($ERRORES > $MAX_ERRORES_TS)"
+            exit 1
+          fi
+
+      - name: Tests (unitarios + integración con PostgreSQL)
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/tytoalba?schema=public
+        run: |
+          pnpm exec prisma migrate deploy
+          pnpm test
+
+  imagen:
+    name: Imagen Docker + prueba de humo
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: tytoalba
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/tytoalba?schema=public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build (sin publicar)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: production
+          push: false
+          load: true
+          tags: tytoalba:ci
+          build-args: |
+            BUILD_MEMORY_MB=4096
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Migraciones sobre BD vacía
+        run: |
+          docker run --rm --network host -e DATABASE_URL -w /opt/migrator tytoalba:ci \
+            ./node_modules/.bin/prisma migrate deploy
+
+      - name: Arrancar la app
+        run: |
+          docker run -d --name app --network host \
+            -e DATABASE_URL -e DB_ADAPTER=pg \
+            -e NUXT_SESSION_PASSWORD=$(openssl rand -hex 32) \
+            tytoalba:ci
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:3000/api/health && exit 0
+            sleep 2
+          done
+          docker logs app
+          exit 1
+
+      - name: Prueba de humo (SSR público, SPA de socios, auth)
+        run: |
+          set -e
+          comprobar() { # ruta código-esperado [texto-en-html]
+            CODIGO=$(curl -s -o pagina.html -w '%{http_code}' "http://localhost:3000$1")
+            echo "$1 → $CODIGO"
+            [ "$CODIGO" = "$2" ] || { docker logs app | tail -50; exit 1; }
+            if [ -n "$3" ]; then grep -q "$3" pagina.html || { echo "::error::$1 no contiene '$3'"; head -c 3000 pagina.html; exit 1; }; fi
+          }
+          comprobar / 200 'Tyto Alba'
+          comprobar /blog 200
+          comprobar /nosotros 200
+          comprobar /contacto 200
+          comprobar /socios/login 200
+          comprobar /socios/recibos 200          # SPA: el middleware actúa en cliente
+          comprobar /login 307
+          comprobar /api/receipts/my 401
+          comprobar /api/tasks 401
+          comprobar /uploads/receipts/x.pdf 401
+          # SEO
+          comprobar /robots.txt 200 'Disallow: /socios'
+          comprobar /sitemap.xml 200 '/nosotros'
+          grep -q '/socios/recibos' pagina.html && { echo "::error::el sitemap incluye el área privada"; exit 1; } || true
+          comprobar / 200 'lang="es"'
+          comprobar /nosotros 200 'name="description"'
+          comprobar / 200 'application/ld+json'
+          # Imágenes: ipx (sharp) funciona en la imagen y no da acceso a las subidas privadas
+          TIPO=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' 'http://localhost:3000/_ipx/w_200&f_webp/images/logo-f1.png')
+          echo "ipx → $TIPO"; [ "$TIPO" = "200 image/webp" ] || { docker logs app | tail -50; exit 1; }
+          for r in '/_ipx/_/uploads/receipts/x.pdf' '/_ipx/_/../uploads/receipts/x.pdf' '/_ipx/_/%2e%2e/.output/server/index.mjs'; do
+            C=$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "http://localhost:3000$r")
+            echo "$r → $C"; [ "$C" != "200" ] || { echo "::error::ipx sirve $r"; exit 1; }
+          done
+          # El HTML público debe venir renderizado (no un <div id="__nuxt"></div> vacío)
+          curl -s http://localhost:3000/ | grep -q '<div id="__nuxt"></div>' && { echo "::error::/ no tiene SSR"; exit 1; } || true
+
+      - name: Logs de la app
+        if: always()
+        run: docker logs app 2>&1 | tail -100 || true

@@ -70,7 +70,7 @@
         </CardHeader>
         <CardContent>
           <div v-if="!data.morosos || data.morosos.length === 0" class="text-center py-8 text-muted-foreground">
-            <Icon name="lucide:check-circle" class="h-12 w-12 mx-auto mb-2 text-green-500" />
+            <Icon name="lucide:check-circle" class="h-12 w-12 mx-auto mb-2 text-success" />
             <p>No hay socios con deudas pendientes este mes</p>
           </div>
 

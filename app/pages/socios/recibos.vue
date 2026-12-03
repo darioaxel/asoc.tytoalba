@@ -16,24 +16,27 @@
             <div>
               <p class="text-sm text-muted-foreground">Deuda pendiente total</p>
               <p class="text-2xl font-bold text-destructive">{{ formatCurrency(debt) }}</p>
+              <p v-if="inProcess > 0" class="text-xs text-muted-foreground">
+                + {{ formatCurrency(inProcess) }} en trámite de validación
+              </p>
             </div>
-            <Button 
-              v-if="pendingReceipts.length > 0"
-              as-child
-              @click="navigateTo('/socios/pagar')"
-              class="ml-4"
-            >
+            <Button class="ml-4" @click="navigateTo('/socios/pagar')">
               Pagar ahora
             </Button>
           </CardContent>
         </Card>
         
-        <Card v-else class="bg-green-50 border-green-200">
+        <Card v-else class="bg-success/10 border-success/40">
           <CardContent class="flex items-center gap-4 py-4">
-            <CheckCircle class="h-6 w-6 text-green-600" />
+            <CheckCircle class="h-6 w-6 text-success" />
             <div>
               <p class="text-sm text-muted-foreground">Estado de cuenta</p>
-              <p class="text-lg font-semibold text-green-700">Al día con los pagos</p>
+              <p class="text-lg font-semibold">
+                Al día con los pagos
+              </p>
+              <p v-if="inProcess > 0" class="text-xs text-muted-foreground">
+                {{ formatCurrency(inProcess) }} en trámite de validación
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -81,7 +84,6 @@
                   <TableRow 
                     v-for="receipt in receipts" 
                     :key="receipt.id"
-                    :class="{ 'bg-muted/50': receipt.isLocked }"
                   >
                     <TableCell class="font-medium">
                       {{ receipt.number }}
@@ -94,9 +96,12 @@
                       <Badge :variant="getStatusVariant(receipt.status)">
                         {{ getStatusLabel(receipt.status) }}
                       </Badge>
-                      <span v-if="receipt.isLocked" class="ml-2 text-xs text-muted-foreground">
-                        (Bloqueado)
-                      </span>
+                      <p
+                        v-if="receipt.status === 'RETURNED' && receipt.rejectionReason"
+                        class="mt-1 max-w-xs text-xs text-destructive"
+                      >
+                        Motivo: {{ receipt.rejectionReason }}
+                      </p>
                     </TableCell>
                     <TableCell class="text-right">
                       <div class="flex justify-end gap-2">
@@ -108,7 +113,7 @@
                           Pagar
                         </Button>
                         <Button
-                          v-else-if="receipt.status === 'UNDER_REVIEW'"
+                          v-else-if="receipt.status === 'IN_PROCESS'"
                           size="sm"
                           variant="outline"
                           disabled
@@ -140,7 +145,8 @@ import {
   Download, 
   Receipt 
 } from 'lucide-vue-next'
-import { useMyReceipts } from '~/composables/useMyReceipts'
+import { useMyReceipts, sePuedePagar } from '~/composables/useMyReceipts'
+import type { Receipt as Recibo } from '~/composables/useMyReceipts'
 
 definePageMeta({
   middleware: ['auth'],
@@ -151,9 +157,9 @@ definePageMeta({
 const {
   receipts,
   debt,
+  inProcess,
   currentYear,
   availableYears,
-  pendingReceipts,
   loading,
   fetchReceipts,
   getStatusLabel,
@@ -169,9 +175,7 @@ const onTabChange = (year: string | number) => {
   fetchReceipts(Number(year))
 }
 
-const canPay = (receipt: Receipt) => {
-  return receipt.status === 'PENDING' && !receipt.isLocked
-}
+const canPay = (receipt: Recibo) => sePuedePagar(receipt)
 
 const formatCurrency = (amount: number) => {
   return new Intl.NumberFormat('es-ES', {
