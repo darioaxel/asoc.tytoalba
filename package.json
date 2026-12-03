@@ -7,6 +7,8 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "postinstall": "prisma generate && nuxt prepare",
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
@@ -86,6 +88,7 @@
     "ts-node": "^10.9.2",
     "tsx": "^4.21.0",
     "typescript": "^5.1",
+    "vitest": "^3.2.7",
     "vue-tsc": "^2.2.12"
   }
 }

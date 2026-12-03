@@ -3,7 +3,7 @@
 # Se ejecuta en ramas de trabajo y pull requests (NO despliega nada).
 # El deploy a producción sigue en deploy-hetzner.yml (push a main/master).
 #
-# - calidad: lint + typecheck con "trinquete": falla si el número de errores
+# - calidad: tests + lint + typecheck con "trinquete": falla si el número de errores
 #   SUBE respecto al umbral. Al corregir errores, bajar los umbrales.
 # - imagen:  construye la imagen Docker de producción igual que el deploy.
 # =============================================================================
@@ -26,12 +26,22 @@ permissions:
 env:
   # Umbrales máximos de errores (ir bajándolos, nunca subirlos)
   MAX_ERRORES_LINT: 756
-  MAX_ERRORES_TS: 55
+  MAX_ERRORES_TS: 54
 
 jobs:
   calidad:
-    name: Lint y typecheck
+    name: Lint, typecheck y tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: tytoalba
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
 
@@ -68,6 +78,13 @@ jobs:
             echo "::error::Los errores de TypeScript han aumentado ($ERRORES > $MAX_ERRORES_TS)"
             exit 1
           fi
+
+      - name: Tests (unitarios + integración con PostgreSQL)
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/tytoalba?schema=public
+        run: |
+          pnpm exec prisma migrate deploy
+          pnpm test
 
   imagen:
     name: Imagen Docker + prueba de humo
