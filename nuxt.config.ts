@@ -43,8 +43,8 @@ export default defineNuxtConfig({
   },
 
   sitemap: {
-    exclude: ['/socios/**', '/forbidden', '/login', '/register', '/admin', '/protected'],
-    include: ['/socios/landing', '/socios/solicitud'],
+    // Ojo: 'include' en sitemap es un FILTRO (deja solo lo que coincide), no añade URLs
+    exclude: ['/socios', '/socios/**', '/forbidden', '/login', '/register', '/admin', '/protected'],
     sources: ['/api/__sitemap__/posts'],
   },
 

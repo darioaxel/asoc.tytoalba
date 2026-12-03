@@ -144,7 +144,7 @@ jobs:
             CODIGO=$(curl -s -o pagina.html -w '%{http_code}' "http://localhost:3000$1")
             echo "$1 → $CODIGO"
             [ "$CODIGO" = "$2" ] || { docker logs app | tail -50; exit 1; }
-            if [ -n "$3" ]; then grep -q "$3" pagina.html || { echo "::error::$1 no contiene '$3'"; exit 1; }; fi
+            if [ -n "$3" ]; then grep -q "$3" pagina.html || { echo "::error::$1 no contiene '$3'"; head -c 3000 pagina.html; exit 1; }; fi
           }
           comprobar / 200 'Tyto Alba'
           comprobar /blog 200
@@ -159,6 +159,7 @@ jobs:
           # SEO
           comprobar /robots.txt 200 'Disallow: /socios'
           comprobar /sitemap.xml 200 '/nosotros'
+          grep -q '/socios/recibos' pagina.html && { echo "::error::el sitemap incluye el área privada"; exit 1; } || true
           comprobar / 200 '<html lang="es"'
           comprobar /nosotros 200 'name="description"'
           comprobar / 200 'application/ld+json'
