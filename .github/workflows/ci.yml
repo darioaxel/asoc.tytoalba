@@ -70,8 +70,20 @@ jobs:
           fi
 
   imagen:
-    name: Build de la imagen Docker
+    name: Imagen Docker + prueba de humo
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: tytoalba
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/tytoalba?schema=public
     steps:
       - uses: actions/checkout@v4
 
@@ -83,7 +95,53 @@ jobs:
           context: .
           target: production
           push: false
+          load: true
+          tags: tytoalba:ci
           build-args: |
             BUILD_MEMORY_MB=4096
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Migraciones sobre BD vacía
+        run: |
+          docker run --rm --network host -e DATABASE_URL -w /opt/migrator tytoalba:ci \
+            ./node_modules/.bin/prisma migrate deploy
+
+      - name: Arrancar la app
+        run: |
+          docker run -d --name app --network host \
+            -e DATABASE_URL -e DB_ADAPTER=pg \
+            -e NUXT_SESSION_PASSWORD=$(openssl rand -hex 32) \
+            tytoalba:ci
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:3000/api/health && exit 0
+            sleep 2
+          done
+          docker logs app
+          exit 1
+
+      - name: Prueba de humo (SSR público, SPA de socios, auth)
+        run: |
+          set -e
+          comprobar() { # ruta código-esperado [texto-en-html]
+            CODIGO=$(curl -s -o pagina.html -w '%{http_code}' "http://localhost:3000$1")
+            echo "$1 → $CODIGO"
+            [ "$CODIGO" = "$2" ] || { docker logs app | tail -50; exit 1; }
+            if [ -n "$3" ]; then grep -q "$3" pagina.html || { echo "::error::$1 no contiene '$3'"; exit 1; }; fi
+          }
+          comprobar / 200 'Tyto Alba'
+          comprobar /blog 200
+          comprobar /nosotros 200
+          comprobar /contacto 200
+          comprobar /socios/login 200
+          comprobar /socios/recibos 200          # SPA: el middleware actúa en cliente
+          comprobar /login 307
+          comprobar /api/receipts/my 401
+          comprobar /api/tasks 401
+          comprobar /uploads/receipts/x.pdf 401
+          # El HTML público debe venir renderizado (no un <div id="__nuxt"></div> vacío)
+          curl -s http://localhost:3000/ | grep -q '<div id="__nuxt"></div>' && { echo "::error::/ no tiene SSR"; exit 1; } || true
+
+      - name: Logs de la app
+        if: always()
+        run: docker logs app 2>&1 | tail -100 || true

@@ -1,8 +1,9 @@
 import tailwindcss from "@tailwindcss/vite"; 
 
 export default defineNuxtConfig({
-  // Desactivar SSR temporalmente para reducir uso de memoria en build
-  ssr: false,
+  // SSR en la parte pública (SEO y primera carga rápida).
+  // El área de socios es una SPA: ver routeRules '/socios/**'.
+  ssr: true,
   
   hooks: {
     // Desactivar completamente el prerender para evitar out of memory en build
@@ -12,6 +13,8 @@ export default defineNuxtConfig({
   },
   // Rutas antiguas → nuevas (enlaces guardados)
   routeRules: {
+    // Área privada: solo cliente (sesión, formularios, tablas)
+    '/socios/**': { ssr: false },
     '/login': { redirect: '/socios/login' },
     '/register': { redirect: '/socios/signup' },
     '/admin': { redirect: '/socios/tesoreria' },
@@ -41,7 +44,6 @@ export default defineNuxtConfig({
     // "@nuxtjs/seo", // Temporalmente deshabilitado - causa error useHead
     "@nuxt/icon",
     "nuxt-svgo",
-    '@vueuse/nuxt',
     '@nuxt/content',
   ],
 
