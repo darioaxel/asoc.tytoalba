@@ -72,7 +72,7 @@
                 placeholder="Tu edad"
                 required
               />
-              <p v-if="isMinor" class="text-sm text-amber-600 flex items-center gap-1">
+              <p v-if="isMinor" class="text-sm text-warning flex items-center gap-1">
                 <AlertTriangle class="w-4 h-4" />
                 Eres menor de edad. Se requerirá el consentimiento de padre/madre o tutor legal.
               </p>
@@ -95,7 +95,7 @@
                 id="consent"
                 v-model="form.consent"
                 type="checkbox"
-                class="w-4 h-4 mt-0.5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                class="w-4 h-4 mt-0.5 rounded border-input text-primary focus:ring-primary cursor-pointer"
               />
               <Label for="consent" class="text-sm font-normal leading-normal cursor-pointer">
                 He leído y acepto la

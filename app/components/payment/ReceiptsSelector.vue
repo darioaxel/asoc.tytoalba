@@ -28,7 +28,7 @@
                   type="checkbox"
                   :checked="isAllSelected"
                   @change="toggleAll"
-                  class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                  class="h-4 w-4 rounded border-input text-primary focus:ring-primary cursor-pointer"
                 />
               </TableHead>
               <TableHead>Nº Recibo</TableHead>
@@ -51,7 +51,7 @@
                   :checked="item.selected"
                   @click.stop
                   @change="toggle(item.receipt.id)"
-                  class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                  class="h-4 w-4 rounded border-input text-primary focus:ring-primary cursor-pointer"
                 />
               </TableCell>
               <TableCell class="font-medium">{{ item.receipt.number }}</TableCell>

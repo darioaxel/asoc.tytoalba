@@ -220,7 +220,7 @@
               v-if="task.status === 'EN_CURSO'"
               @click="updateStatus('ESPERANDO_VALIDACION')"
               :disabled="updating"
-              class="bg-green-600 hover:bg-green-700 text-white dark:bg-green-600 dark:hover:bg-green-500"
+              class="bg-success hover:bg-success/90 text-success-foreground"
             >
               <Icon v-if="updating" name="lucide:loader-2" class="mr-2 h-4 w-4 animate-spin" />
               <Icon v-else name="lucide:check-check" class="mr-2 h-4 w-4" />
@@ -311,14 +311,14 @@ const taskTypeLabels: Record<string, string> = {
 const taskStatusColors: Record<string, string> = {
   CREADA: 'bg-slate-100 text-slate-800',
   ASIGNADA: 'bg-blue-100 text-blue-800',
-  EN_CURSO: 'bg-yellow-100 text-yellow-800',
-  RESUELTA: 'bg-green-100 text-green-800',
+  EN_CURSO: 'bg-warning/10 text-warning',
+  RESUELTA: 'bg-success/10 text-success',
   ESPERANDO_VALIDACION: 'bg-purple-100 text-purple-800'
 }
 
 const taskTypeColors: Record<string, string> = {
-  IMPORTANTE: 'bg-orange-100 text-orange-800 border-orange-200',
-  URGENTE: 'bg-red-100 text-red-800 border-red-200',
+  IMPORTANTE: 'bg-warning/10 text-warning border-warning/30',
+  URGENTE: 'bg-destructive/10 text-destructive border-destructive/30',
   PROPUESTA: 'bg-cyan-100 text-cyan-800 border-cyan-200'
 }
 

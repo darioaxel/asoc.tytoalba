@@ -46,13 +46,13 @@
       <Card class="hover:shadow-md transition-shadow">
         <CardHeader class="pb-3">
           <CardTitle class="text-lg flex items-center gap-2">
-            <Icon name="lucide:receipt" class="h-5 w-5 text-amber-500" />
+            <Icon name="lucide:receipt" class="h-5 w-5 text-warning" />
             Mis Recibos
           </CardTitle>
           <CardDescription>Estado de tus cuotas</CardDescription>
         </CardHeader>
         <CardContent>
-          <p class="text-3xl font-bold" :class="debt > 0 ? 'text-destructive' : 'text-green-600'">
+          <p class="text-3xl font-bold" :class="debt > 0 ? 'text-destructive' : 'text-success'">
             {{ formatCurrency(debt) }}
           </p>
           <p class="text-sm text-muted-foreground">
