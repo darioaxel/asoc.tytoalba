@@ -84,7 +84,7 @@
 
       <!-- Formulario de contacto -->
       <Card class="p-6">
-        <form @submit.prevent="onSubmit" class="space-y-6">
+        <form @submit.prevent="onSubmit" class="relative space-y-6">
           <div class="space-y-2">
             <h2 class="text-2xl font-semibold">Formulario de contacto</h2>
             <p class="text-sm text-muted-foreground">Rellena el formulario y te responderemos lo antes posible</p>
@@ -157,6 +157,18 @@
             <span v-if="errors.message" class="text-sm text-destructive">{{ errors.message }}</span>
           </div>
 
+          <!-- Honeypot: invisible para personas; los bots que rellenan todo lo completan -->
+          <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+            <label for="web">No rellenes este campo</label>
+            <input id="web" v-model="form.web" type="text" name="web" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <!-- Verificación anti-bots -->
+          <div class="space-y-2">
+            <CampoAntibots ref="antibots" v-model="form.altcha" reto="/api/contacto/reto" />
+            <span v-if="errors.altcha" class="text-sm text-destructive">{{ errors.altcha }}</span>
+          </div>
+
           <!-- Botón enviar -->
           <Button type="submit" class="w-full" :disabled="isSubmitting">
             <Icon v-if="isSubmitting" name="lucide:loader-2" class="mr-2 h-4 w-4 animate-spin" />
@@ -197,7 +209,7 @@
             width="100%"
             height="100%"
             style="border:0;"
-            allowfullscreen=""
+            allowfullscreen
             loading="lazy"
             referrerpolicy="no-referrer-when-downgrade"
             title="Ubicación Asociación Tyto Alba - C/ San Cristobal, 13, Valdepeñas"
@@ -217,80 +229,58 @@
 </template>
 
 <script setup lang="ts">
-import { z } from 'zod'
-
-// Estado del formulario
+// Estado del formulario (web = honeypot, altcha = verificación anti-bots)
 const form = reactive({
   name: '',
   email: '',
   phone: '',
   subject: '',
-  message: ''
+  message: '',
+  web: '',
+  altcha: '',
 })
 
 const errors = reactive<Record<string, string>>({})
 const isSubmitting = ref(false)
 const submitSuccess = ref(false)
 const submitError = ref('')
+const antibots = ref<{ reiniciar: () => void, verificar: () => void } | null>(null)
 
-// Esquema de validación
-const contactSchema = z.object({
-  name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
-  email: z.string().email('Introduce un email válido'),
-  phone: z.string().optional(),
-  subject: z.string().min(1, 'Selecciona un asunto'),
-  message: z.string().min(10, 'El mensaje debe tener al menos 10 caracteres')
-})
-
-// Enviar formulario
 async function onSubmit() {
-  // Limpiar errores previos
-  Object.keys(errors).forEach(key => delete errors[key])
+  for (const campo in errors) errors[campo] = ''
   submitError.value = ''
+  submitSuccess.value = false
 
-  try {
-    // Validar
-    contactSchema.parse(form)
-    
-    isSubmitting.value = true
-
-    // Enviar a la API
-    const response = await $fetch('/api/contact', {
-      method: 'POST',
-      body: {
-        name: form.name,
-        email: form.email,
-        phone: form.phone,
-        subject: form.subject,
-        message: form.message
-      }
-    })
-    
-    // Éxito
-    submitSuccess.value = true
-    // Limpiar formulario
-    Object.assign(form, {
-      name: '',
-      email: '',
-      phone: '',
-      subject: '',
-      message: ''
-    })
-
-  } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      // Mostrar errores de validación
-      error.errors.forEach(err => {
-        if (err.path[0]) {
-          errors[err.path[0] as string] = err.message
-        }
-      })
-    } else {
-      // Error general
-      submitError.value = error?.data?.message || 'Ha ocurrido un error. Por favor, inténtalo de nuevo.'
+  // Misma validación que el servidor (shared/utils/esquemas.ts)
+  const validacion = esquemaContacto.safeParse(form)
+  if (!validacion.success) {
+    for (const issue of validacion.error.issues) {
+      const campo = String(issue.path[0] ?? '')
+      if (campo && !errors[campo]) errors[campo] = issue.message
     }
+    return
+  }
+  if (!form.altcha) {
+    errors.altcha = 'Espera a que se complete la verificación (o márcala) y vuelve a enviar'
+    antibots.value?.verificar()
+    return
+  }
+
+  isSubmitting.value = true
+  try {
+    await $fetch('/api/contact', {
+      method: 'POST',
+      body: { ...validacion.data, web: form.web, altcha: form.altcha },
+    })
+    submitSuccess.value = true
+    Object.assign(form, { name: '', email: '', phone: '', subject: '', message: '' })
+  } catch (error) {
+    const mensaje = (error as { data?: { message?: string } })?.data?.message
+    submitError.value = mensaje || 'Ha ocurrido un error. Por favor, inténtalo de nuevo.'
   } finally {
     isSubmitting.value = false
+    // Cada verificación vale para un solo envío
+    antibots.value?.reiniciar()
   }
 }
 

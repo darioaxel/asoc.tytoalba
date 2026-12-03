@@ -31,6 +31,11 @@ services:
       # Seguridad
       NUXT_SESSION_PASSWORD: ${NUXT_SESSION_PASSWORD}
       
+      # Correo del formulario de contacto (Resend, gratuito). Ver server/utils/correo.ts
+      NUXT_CORREO_RESEND_API_KEY: ${NUXT_CORREO_RESEND_API_KEY:-}
+      NUXT_CORREO_DESTINO: ${NUXT_CORREO_DESTINO:-asoc.tytoalba@gmail.com}
+      NUXT_CORREO_REMITENTE: ${NUXT_CORREO_REMITENTE:-}
+
       # OAuth Google (opcional)
       NUXT_OAUTH_GOOGLE_CLIENT_ID: ${NUXT_OAUTH_GOOGLE_CLIENT_ID:-}
       NUXT_OAUTH_GOOGLE_CLIENT_SECRET: ${NUXT_OAUTH_GOOGLE_CLIENT_SECRET:-}

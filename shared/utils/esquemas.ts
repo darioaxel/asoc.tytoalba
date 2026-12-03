@@ -46,3 +46,23 @@ export const esquemaCambioPassword = z.object({
   message: 'Las contraseñas no coinciden',
   path: ['confirmPassword'],
 })
+
+export const ASUNTOS_CONTACTO = {
+  informacion: 'Información general',
+  socio: 'Hacerme socio',
+  instalaciones: 'Reserva de instalaciones',
+  actividades: 'Actividades y eventos',
+  otro: 'Otro',
+} as const
+
+export const esquemaContacto = z.object({
+  name: z.string().trim().min(2, 'El nombre debe tener al menos 2 caracteres').max(100),
+  email: z.string().trim().email('Introduce un email válido').max(254),
+  phone: textoOpcional(30),
+  subject: z.enum(Object.keys(ASUNTOS_CONTACTO) as [keyof typeof ASUNTOS_CONTACTO], {
+    errorMap: () => ({ message: 'Selecciona un asunto' }),
+  }),
+  message: z.string().trim().min(10, 'El mensaje debe tener al menos 10 caracteres').max(5000, 'Máximo 5000 caracteres'),
+})
+
+export type DatosContacto = z.infer<typeof esquemaContacto>

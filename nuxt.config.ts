@@ -29,6 +29,22 @@ export default defineNuxtConfig({
     }
   },
 
+  runtimeConfig: {
+    // Correo vía Resend (ver server/utils/correo.ts). Variables NUXT_CORREO_*
+    correo: {
+      resendApiKey: '',
+      destino: '',
+      remitente: '',
+    },
+  },
+
+  // <altcha-widget> es un web component, no un componente Vue
+  vue: {
+    compilerOptions: {
+      isCustomElement: tag => tag === 'altcha-widget',
+    },
+  },
+
   site: {
     url: 'https://www.tytoalba.org',
     name: 'Asociación Tyto Alba',
