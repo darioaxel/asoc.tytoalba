@@ -52,7 +52,6 @@ export const useAppUserSession = () => {
   watch(
     () => baseUser.value?.id,
     (userId) => {
-      console.log('👀 ID de usuario cambiado:', userId)
       if (userId) {
         loadUser()
       } else {
@@ -65,13 +64,11 @@ export const useAppUserSession = () => {
 
   // Listener de eventos globales
   authBus.on((event) => {
-    console.log('📡 Evento recibido:', event)
 
     if (event === 'logout') {
       // ✅ Reset completo (ya estaba bien)
       state.value = { user: null, loggedIn: false, loading: false, role: null }
       clearNuxtData('/api/user')
-      console.log('✅ Estado reseteado por evento logout')
     } else if (event === 'login') {
       loadUser()
     }

@@ -47,5 +47,7 @@ export default defineEventHandler(async (event) => {
   return {
     ...post,
     cover: post.coverImage?.path,
+    // HTML ya saneado en servidor: es lo único que debe pintarse con v-html
+    contentHtml: contenidoAHtmlSeguro(post.content),
   }
 })

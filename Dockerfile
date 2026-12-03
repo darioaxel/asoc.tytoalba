@@ -20,8 +20,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY prisma.config.ts ./
 COPY prisma ./prisma/
 
-# Instalar dependencias (sin frozen-lockfile para regenerar sin better-sqlite3)
-RUN pnpm install --no-frozen-lockfile
+# Instalar dependencias exactamente como en pnpm-lock.yaml (builds reproducibles)
+RUN pnpm install --frozen-lockfile
 
 # Copiar todo el código fuente
 COPY . .

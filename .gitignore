@@ -123,3 +123,6 @@ prisma/generated/
 .output/*
 uploads/*
 .data/content/contents.sqlite
+
+# Caché de compilación de Node
+node-compile-cache/

@@ -110,7 +110,7 @@ export default defineEventHandler(async (event) => {
       ...(validated.slug && { slug: validated.slug }),
       ...(validated.excerpt !== undefined && { excerpt: validated.excerpt }),
       ...(validated.coverImageId !== undefined && { coverImageId: validated.coverImageId }),
-      ...(validated.content !== undefined && { content: validated.content }),
+      ...(validated.content !== undefined && { content: sanearContenidoAlGuardar(validated.content) }),
       ...(validated.published !== undefined && { 
         published: validated.published,
         publishedAt: validated.published ? new Date() : null 

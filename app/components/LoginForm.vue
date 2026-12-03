@@ -65,31 +65,15 @@ const handleSubmit = async () => {
       method: 'POST',
       body: form,
     })
-    console.log('✅ Respuesta:', response)
     if (response.success) {
       toast.success('¡Bienvenido!', {
         description: 'Has iniciado sesión correctamente',
       })
-      
-      // Redirigir según rol
-      const userRole = response.user?.role
-      let redirectPath = '/socios'
-      if (userRole === 'ROOT') {
-        redirectPath = '/admin/system'
-      }
-      
+
       // Forzar recarga completa para que el middleware de auth funcione correctamente
-      reloadNuxtApp({ path: redirectPath })
+      reloadNuxtApp({ path: '/socios' })
     }
   } catch (error: any) {
-    console.log('❌ Error completo:', error)
-    console.log('📋 Datos del error:', {
-      status: error.status,
-      statusText: error.statusText,
-      data: error.data,
-      message: error.message
-    })
-
     toast.error('Error de autenticación', {
       description: error.data?.message || 'Credenciales inválidas',
     })

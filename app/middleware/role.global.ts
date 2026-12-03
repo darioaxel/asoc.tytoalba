@@ -16,10 +16,6 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo("/socios/login")
   }
   
-  // Debug
-  console.log('Está entrando en: ', to.path)
-  console.log('ROLES permitidos en la web:', allowed)
-  console.log('ROL del usuario:', user.value?.role)
 
   // Si el usuario no tiene uno de los roles permitidos → forbidden
   if (!allowed.includes(user.value?.role || '')) {

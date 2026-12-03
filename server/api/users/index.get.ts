@@ -17,7 +17,8 @@ export default defineEventHandler(async (event) => {
         id: true,
         firstName: true,
         lastName: true,
-        email: true,
+        // El email solo lo ve la junta (selector de asignados en tareas)
+        email: esAdmin(session.user.role),
         role: true,
       },
       orderBy: [

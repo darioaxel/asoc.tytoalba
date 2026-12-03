@@ -1,25 +1,18 @@
 import { ReceiptStatus, TaskType, TaskStatus, Role } from '../../../prisma/generated/client'
 
 export default defineEventHandler(async (event) => {
-  console.log('💰 === INICIO PAY.POST ===')
   
   const session = await getUserSession(event)
-  console.log('👤 Session:', session)
   
   if (!session.user?.id) {
-    console.log('❌ Usuario no autenticado')
     throw createError({ statusCode: 401, message: 'No autenticado' })
   }
 
   const body = await readBody(event)
-  console.log('📥 Body recibido:', body)
   
   const { receiptIds, fileId } = body
-  console.log('📋 receiptIds:', receiptIds)
-  console.log('📎 fileId:', fileId)
 
   if (!receiptIds?.length || !fileId) {
-    console.log('❌ Faltan datos:', { receiptIds, fileId })
     throw createError({ 
       statusCode: 400, 
       message: 'Se requieren recibos y justificante de pago' 
@@ -27,7 +20,6 @@ export default defineEventHandler(async (event) => {
   }
 
   // Verificar que los recibos pertenecen al usuario y están pendientes
-  console.log('🔍 Buscando recibos:', receiptIds)
   const receipts = await prisma.receipt.findMany({
     where: {
       id: { in: receiptIds },
@@ -47,10 +39,8 @@ export default defineEventHandler(async (event) => {
       }
     }
   })
-  console.log('📄 Recibos encontrados:', receipts.length, receipts.map(r => ({ id: r.id, number: r.number })))
 
   if (receipts.length !== receiptIds.length) {
-    console.log('❌ No se encontraron todos los recibos. Esperados:', receiptIds.length, 'Encontrados:', receipts.length)
     throw createError({ 
       statusCode: 400, 
       message: 'Algunos recibos no son válidos para pago' 
@@ -58,14 +48,11 @@ export default defineEventHandler(async (event) => {
   }
 
   // Verificar que el archivo existe
-  console.log('🔍 Buscando archivo:', fileId)
   const file = await prisma.file.findUnique({
     where: { id: fileId },
   })
-  console.log('📎 Archivo encontrado:', file ? 'Sí' : 'No')
 
   if (!file) {
-    console.log('❌ Archivo no encontrado')
     throw createError({ statusCode: 400, message: 'Archivo no encontrado' })
   }
 
@@ -156,8 +143,6 @@ export default defineEventHandler(async (event) => {
     }
   })
 
-  console.log(`✅ Pagos procesados: ${result.receiptCount} recibo(s), ${result.payments.length} pago(s), ${result.tasks.length} tarea(s) creada(s) para admins`)
-  console.log('💰 === FIN PAY.POST ===')
 
   return {
     success: true,

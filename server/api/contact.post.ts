@@ -18,6 +18,8 @@ const subjectLabels: Record<string, string> = {
 }
 
 export default defineEventHandler(async (event) => {
+  await limitarPeticiones(event, 'contacto', 5, 60 * 60)
+
   try {
     const body = await readBody(event)
     console.log('📥 Contacto recibido:', JSON.stringify(body, null, 2))
@@ -36,6 +38,9 @@ export default defineEventHandler(async (event) => {
     })
 
     const adminIds = admins.map(admin => admin.id)
+    if (adminIds.length === 0) {
+      throw createError({ statusCode: 503, message: 'Servicio no disponible temporalmente. Escríbenos por email.' })
+    }
 
     // Crear la descripción detallada de la solicitud
     const longDesc = `

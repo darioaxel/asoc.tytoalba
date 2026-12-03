@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
         title: validated.title,
         slug: validated.slug,
         excerpt: excerpt || '',
-        content: validated.content || '',
+        content: sanearContenidoAlGuardar(validated.content),
         coverImageId: validated.coverImageId,
         published: validated.published,
         publishedAt: validated.published ? new Date() : null,

@@ -102,7 +102,7 @@ const handleSubmit = async () => {
   loading.value = true
   
   try {
-    const response = await $fetch('/api/auth/signup', {
+    await $fetch('/api/auth/register', {
       method: 'POST',
       body: {
         firstName: form.firstName,
@@ -118,13 +118,13 @@ const handleSubmit = async () => {
           postalCode: form.postalCode,
           locality: form.locality,
           province: form.province,
-          region: form.region
         }
       }
     })
 
-    toast.success('¡Cuenta creada!', {
-      description: 'Tu cuenta ha sido creada exitosamente'
+    toast.success('Solicitud de cuenta enviada', {
+      description: 'La junta revisará tus datos y activará tu cuenta. Podrás entrar cuando esté aprobada.',
+      duration: 8000,
     })
     
     await navigateTo('/socios/login')

@@ -28,7 +28,7 @@
         <div class="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
           <div class="flex items-center gap-2">
             <Avatar class="h-8 w-8">
-              <AvatarImage :src="post.author.picture" :alt="`${post.author.firstName} ${post.author.lastName}`" />
+              <AvatarImage :src="post.author.picture ?? ''" :alt="`${post.author.firstName} ${post.author.lastName}`" />
               <AvatarFallback>{{ post.author.firstName.charAt(0) }}{{ post.author.lastName.charAt(0) }}</AvatarFallback>
             </Avatar>
             <span>{{ post.author.firstName }} {{ post.author.lastName }}</span>
@@ -81,7 +81,7 @@
         <CardHeader>
           <div class="flex items-center gap-4">
             <Avatar class="h-12 w-12">
-              <AvatarImage :src="post.author.picture" :alt="`${post.author.firstName} ${post.author.lastName}`" />
+              <AvatarImage :src="post.author.picture ?? ''" :alt="`${post.author.firstName} ${post.author.lastName}`" />
               <AvatarFallback>{{ post.author.firstName.charAt(0) }}{{ post.author.lastName.charAt(0) }}</AvatarFallback>
             </Avatar>
             <div>
@@ -114,7 +114,19 @@ const route = useRoute()
 const slug = route.params.slug as string
 
 // Fetch post
-const { data: post, pending, error } = await useLazyFetch(`/api/posts/${slug}`)
+interface PostDetalle {
+  id: number
+  title: string
+  excerpt: string
+  publishedAt: string
+  authorId?: string
+  cover?: string
+  contentHtml: string
+  tags: { id: number, name: string, slug: string }[]
+  author: { id: string, firstName: string, lastName: string, picture?: string }
+}
+
+const { data: post, pending, error } = await useLazyFetch<PostDetalle>(`/api/posts/${slug}`)
 
 // Sesión del usuario
 const { session } = useAppUserSession()
@@ -136,40 +148,8 @@ const canEdit = computed(() => {
   return false
 })
 
-// Renderizar contenido markdown
-const renderedContent = computed(() => {
-  if (!post.value?.content) return ''
-  
-  // Convertir markdown básico a HTML
-  let html = post.value.content
-    // Headers
-    .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-    .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-    .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-    // Bold e itálica
-    .replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    // Imágenes
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="post-image" />')
-    // Links
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-    // Listas
-    .replace(/^\s*[-*+]\s+(.*$)/gim, '<li>$1</li>')
-    // Líneas horizontales
-    .replace(/^---$/gim, '<hr />')
-    // Párrafos (envolver líneas que no son tags)
-    .split('\n')
-    .map(line => {
-      const trimmed = line.trim()
-      if (!trimmed) return '<br />'
-      if (trimmed.match(/^<[h|l|p|u|o|d|i|b|a|s|h]/)) return line
-      return `<p>${line}</p>`
-    })
-    .join('\n')
-  
-  return html
-})
+// Contenido ya convertido y saneado en el servidor (/api/posts/[slug])
+const renderedContent = computed(() => post.value?.contentHtml ?? '')
 
 // SEO
 useHead({

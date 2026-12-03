@@ -10,6 +10,8 @@ const solicitudSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  await limitarPeticiones(event, 'solicitud', 5, 60 * 60)
+
   try {
     const body = await readBody(event)
     console.log('📥 Body recibido:', JSON.stringify(body, null, 2))
@@ -27,6 +29,9 @@ export default defineEventHandler(async (event) => {
     })
 
     const adminIds = admins.map(admin => admin.id)
+    if (adminIds.length === 0) {
+      throw createError({ statusCode: 503, message: 'Servicio no disponible temporalmente. Escríbenos por email.' })
+    }
 
     // Determinar si es menor de edad para el mensaje
     const esMenor = validated.age < 18
