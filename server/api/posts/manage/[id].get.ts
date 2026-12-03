@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const post = await prisma.post.findFirst({
     where: { 
       id,
-      authorId: session.user.id // Solo el autor puede ver/editar
+      ...(esAdmin(session.user.role) ? {} : { authorId: session.user.id }), // autor o admin
     },
     include: {
       author: {

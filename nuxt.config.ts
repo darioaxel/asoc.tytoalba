@@ -10,6 +10,14 @@ export default defineNuxtConfig({
       routes.clear()
     }
   },
+  // Rutas antiguas → nuevas (enlaces guardados)
+  routeRules: {
+    '/login': { redirect: '/socios/login' },
+    '/register': { redirect: '/socios/signup' },
+    '/admin': { redirect: '/socios/tesoreria' },
+    '/protected': { redirect: '/socios' },
+  },
+
   app: {
     head: {
       title: 'Asociación Tyto Alba',

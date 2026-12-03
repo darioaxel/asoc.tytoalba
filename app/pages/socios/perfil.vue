@@ -4,7 +4,7 @@ definePageMeta({
   layout: 'dashboard',
 })
 
-const { user } = await useUserSession()
+const { user, fetch: fetchSesion, clear: limpiarSesion } = useUserSession()
 const router = useRouter()
 const isEditing = ref(false)
 const isLoading = ref(false)
@@ -41,11 +41,9 @@ const showConfirmPassword = ref(false)
 
 // Cargar datos del usuario logueado
 const loadUserData = async () => {
-  console.log('📋 Cargando datos para usuario:', user.value?.id)
 
   try {
     const data = await $fetch('/api/user/profile')
-    console.log('✅ Datos recibidos:', data)
     
     // Asignar datos al formulario
     Object.assign(form, data)
@@ -69,19 +67,31 @@ const startEdit = () => {
 // Cancelar edición
 const cancelEdit = () => {
   isEditing.value = false
+  for (const k of Object.keys(errores)) delete errores[k]
   loadUserData() // Recargar datos originales
 }
 
+// Errores por campo (mismo esquema Zod que usa el servidor)
+const errores = reactive<Record<string, string[] | undefined>>({})
+
 // Guardar cambios
 const saveProfile = async () => {
+  for (const k of Object.keys(errores)) delete errores[k]
+  const resultado = esquemaPerfil.safeParse(form)
+  if (!resultado.success) {
+    Object.assign(errores, resultado.error.flatten().fieldErrors)
+    toast.error('Revisa los campos marcados')
+    return
+  }
+
   isSaving.value = true
   try {
     await $fetch('/api/user/profile', {
       method: 'PUT',
-      body: form
+      body: resultado.data
     })
-    
-    await refresh() // Actualizar sesión
+
+    await fetchSesion() // Actualizar sesión (nombre en el menú)
     toast.success('Perfil actualizado')
     isEditing.value = false
     
@@ -133,7 +143,7 @@ const changePassword = async () => {
 // Cerrar sesión
 const handleLogout = async () => {
   await $fetch('/api/auth/logout', { method: 'POST' })
-  await clearUserSession()
+  await limpiarSesion()
   await router.push('/socios/login')
 }
 
@@ -187,22 +197,24 @@ onMounted(() => {
             <FieldGroup>
               <!-- Datos personales -->
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Field>
+                <Field :data-invalid="!!errores.firstName">
                   <FieldLabel>Nombre</FieldLabel>
                   <Input 
                     v-model="form.firstName" 
                     :disabled="!isEditing"
                     placeholder="Tu nombre"
                   />
+                <FieldError :errors="errores.firstName" />
                 </Field>
 
-                <Field>
+                <Field :data-invalid="!!errores.lastName">
                   <FieldLabel>Apellidos</FieldLabel>
                   <Input 
                     v-model="form.lastName" 
                     :disabled="!isEditing"
                     placeholder="Tus apellidos"
                   />
+                <FieldError :errors="errores.lastName" />
                 </Field>
               </div>
 
@@ -212,26 +224,27 @@ onMounted(() => {
                 <Input 
                   v-model="form.email" 
                   type="email"
-                  :disabled="!isEditing"
+                  disabled
                   placeholder="tu@email.com"
                 />
                 <FieldDescription>
-                  Usamos este email para contactarte
+                  Es tu usuario de acceso. Para cambiarlo, escribe a la junta.
                 </FieldDescription>
               </Field>
 
               <!-- Documentación -->
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Field>
-                  <FieldLabel>DNI</FieldLabel>
+                <Field :data-invalid="!!errores.dni">
+                  <FieldLabel>DNI/NIE</FieldLabel>
                   <Input 
                     v-model="form.dni" 
                     :disabled="!isEditing"
-                    placeholder="12345678A"
+                    placeholder="12345678Z"
                   />
+                  <FieldError :errors="errores.dni" />
                 </Field>
 
-                <Field>
+                <Field :data-invalid="!!errores.phone">
                   <FieldLabel>Teléfono</FieldLabel>
                   <Input 
                     v-model="form.phone" 
@@ -239,15 +252,17 @@ onMounted(() => {
                     :disabled="!isEditing"
                     placeholder="612345678"
                   />
+                <FieldError :errors="errores.phone" />
                 </Field>
 
-                <Field>
+                <Field :data-invalid="!!errores.birthDate">
                   <FieldLabel>Fecha de nacimiento</FieldLabel>
                   <Input 
                     v-model="form.birthDate" 
                     type="date"
                     :disabled="!isEditing"
                   />
+                <FieldError :errors="errores.birthDate" />
                 </Field>
               </div>
 
@@ -255,52 +270,57 @@ onMounted(() => {
               <div class="border rounded-lg p-4 mt-4">
                 <h3 class="text-lg font-medium mb-4">Dirección</h3>
                 
-                <Field>
+                <Field :data-invalid="!!errores.addressLine">
                   <FieldLabel>Dirección</FieldLabel>
                   <Input 
                     v-model="form.addressLine" 
                     :disabled="!isEditing"
                     placeholder="Calle Mayor 123"
                   />
+                <FieldError :errors="errores.addressLine" />
                 </Field>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                  <Field>
+                  <Field :data-invalid="!!errores.floorDoor">
                     <FieldLabel>Piso/Puerta</FieldLabel>
                     <Input 
                       v-model="form.floorDoor" 
                       :disabled="!isEditing"
                       placeholder="2º B"
                     />
+                  <FieldError :errors="errores.floorDoor" />
                   </Field>
 
-                  <Field>
+                  <Field :data-invalid="!!errores.postalCode">
                     <FieldLabel>Código postal</FieldLabel>
                     <Input 
                       v-model="form.postalCode" 
                       :disabled="!isEditing"
                       placeholder="28001"
                     />
+                  <FieldError :errors="errores.postalCode" />
                   </Field>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                  <Field>
+                  <Field :data-invalid="!!errores.locality">
                     <FieldLabel>Localidad</FieldLabel>
                     <Input 
                       v-model="form.locality" 
                       :disabled="!isEditing"
                       placeholder="Madrid"
                     />
+                  <FieldError :errors="errores.locality" />
                   </Field>
 
-                  <Field>
+                  <Field :data-invalid="!!errores.province">
                     <FieldLabel>Provincia</FieldLabel>
                     <Input 
                       v-model="form.province" 
                       :disabled="!isEditing"
                       placeholder="Madrid"
                     />
+                  <FieldError :errors="errores.province" />
                   </Field>             
                 </div>
               </div>

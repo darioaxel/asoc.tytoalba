@@ -55,6 +55,8 @@ const validateForm = (): boolean => {
   return !errors.email && !errors.password
 }
 
+const route = useRoute()
+
 const handleSubmit = async () => {
   if (!validateForm()) return
   
@@ -70,8 +72,12 @@ const handleSubmit = async () => {
         description: 'Has iniciado sesión correctamente',
       })
 
-      // Forzar recarga completa para que el middleware de auth funcione correctamente
-      reloadNuxtApp({ path: '/socios' })
+      // Volver a la página que se pedía (solo rutas internas) o al panel
+      const destino = String(route.query.redirect ?? '')
+      const ruta = destino.startsWith('/') && !destino.startsWith('//') ? destino : '/socios'
+
+      // Recarga completa para que el middleware de auth vea la sesión nueva
+      reloadNuxtApp({ path: ruta })
     }
   } catch (error: any) {
     toast.error('Error de autenticación', {

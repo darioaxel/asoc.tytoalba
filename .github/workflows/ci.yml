@@ -25,8 +25,8 @@ permissions:
 
 env:
   # Umbrales máximos de errores (ir bajándolos, nunca subirlos)
-  MAX_ERRORES_LINT: 757
-  MAX_ERRORES_TS: 62
+  MAX_ERRORES_LINT: 756
+  MAX_ERRORES_TS: 55
 
 jobs:
   calidad:

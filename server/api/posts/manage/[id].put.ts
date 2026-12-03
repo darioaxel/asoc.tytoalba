@@ -48,7 +48,7 @@ export default defineEventHandler(async (event) => {
     const existingPost = await prisma.post.findFirst({
       where: { 
         id,
-        authorId: session.user.id
+        ...(esAdmin(session.user.role) ? {} : { authorId: session.user.id }), // autor o admin
       }
     })
 
@@ -147,7 +147,6 @@ export default defineEventHandler(async (event) => {
       },
     })
 
-    console.log(`✅ Post "${post.title}" actualizado por ${session.user.email}`)
 
     return {
       success: true,
